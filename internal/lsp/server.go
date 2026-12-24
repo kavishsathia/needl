@@ -25,11 +25,11 @@ type server struct {
 	dirs     map[string]*workspace // by directory; nil if there is no repository
 	roots    map[string]*workspace
 	opened   int
+	linkForm string
 
 	hints      bool // show a quiet hint for each note
 	canRelate  bool // related places in diagnostics
 	canRefresh bool // code lenses can be asked for again
-	canShow    bool
 	canDefine  bool // definition can be registered for needl's pages only
 	down       bool // shutdown was asked for
 
@@ -39,9 +39,20 @@ type server struct {
 	inner  *inner
 }
 
+// Options are the flags of `needl lsp`.
+type Options struct {
+	With    string // the command of another server to stand in front of
+	Links   string // how links are written: file, command or hash
+	Version string
+}
+
 // Serve talks to an editor until it goes away.
-func Serve(in io.Reader, out io.Writer, with, version string) error {
-	s := &server{client: newConn(out), version: version, encoding: "utf-16", docs: map[string]*doc{}, dirs: map[string]*workspace{}, roots: map[string]*workspace{}, waits: map[string]func(*message){}}
+func Serve(in io.Reader, out io.Writer, o Options) error {
+	if o.Links == "" {
+		o.Links = "file"
+	}
+	with := o.With
+	s := &server{client: newConn(out), version: o.Version, linkForm: o.Links, encoding: "utf-16", docs: map[string]*doc{}, dirs: map[string]*workspace{}, roots: map[string]*workspace{}, waits: map[string]func(*message){}}
 	defer func() {
 		s.client.close()
 		select {
@@ -154,7 +165,7 @@ func (s *server) publish(all bool) {
 	for _, d := range s.docs {
 		if d.page {
 			if d.ws != nil && all {
-				d.ws.writePage(strings.TrimSuffix(filepath.Base(d.rel), ".md"))
+				d.ws.savePage(strings.TrimSuffix(filepath.Base(d.rel), ".md"))
 			}
 			continue
 		}
@@ -178,7 +189,7 @@ func (s *server) send(d *doc) bool {
 		list = append(list, raw(g))
 	}
 	b := raw(list)
-	if string(b) == d.shown || d.shown == "" && len(list) == 0 {
+	if string(b) == d.shown || d.shown == "" && len(list) == 0 && d.theirs == nil {
 		return false
 	}
 	d.shown = string(b)
@@ -356,11 +367,12 @@ func (s *server) own(m *message, p *docParams, d *doc) bool {
 			return false
 		}
 		s.fresh()
-		if err := s.execute(c.Command, c.Arguments); err != nil {
+		res, err := s.execute(c.Command, c.Arguments)
+		if err != nil {
 			s.client.send(&message{ID: m.ID, Error: &rpcError{Code: -32803, Message: err.Error()}})
 			return true
 		}
-		s.reply(m, nil)
+		s.reply(m, res)
 	default:
 		return false
 	}
@@ -501,17 +513,17 @@ func (s *server) initialize(m *message) {
 					RefreshSupport bool `json:"refreshSupport"`
 				} `json:"codeLens"`
 			} `json:"workspace"`
-			Window struct {
-				ShowDocument struct {
-					Support bool `json:"support"`
-				} `json:"showDocument"`
-			} `json:"window"`
 		} `json:"capabilities"`
 		InitializationOptions struct {
-			Hints *bool `json:"hints"`
+			Hints *bool  `json:"hints"`
+			Links string `json:"links"`
 		} `json:"initializationOptions"`
 	}
 	json.Unmarshal(m.Params, &p)
+	clear(s.docs) // a browser that was loaded again greets the same process again
+	if l := p.InitializationOptions.Links; l == "file" || l == "command" || l == "hash" {
+		s.linkForm = l
+	}
 	c := p.Capabilities
 	s.hints = c.TextDocument.CodeLens == nil
 	if h := p.InitializationOptions.Hints; h != nil {
@@ -519,7 +531,6 @@ func (s *server) initialize(m *message) {
 	}
 	s.canRelate = c.TextDocument.PublishDiagnostics.RelatedInformation
 	s.canRefresh = c.Workspace.CodeLens.RefreshSupport
-	s.canShow = c.Window.ShowDocument.Support
 	s.canDefine = c.TextDocument.Definition.DynamicRegistration
 	caps := map[string]any{
 		"textDocumentSync":       map[string]any{"openClose": true, "change": 2, "save": map[string]any{"includeText": true}},

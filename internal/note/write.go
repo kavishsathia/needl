@@ -37,7 +37,7 @@ func (s *Store) WhoResearcher() By {
 
 // record writes events as drafts of the current branch, in one step.
 func (b *Book) record(es ...*Event) error {
-	f := &files{b.Store, map[string]*anchor.Text{}}
+	f := b.Store.files()
 	var ds []*Draft
 	for _, e := range es {
 		e.V = version
@@ -277,7 +277,7 @@ func (b *Book) Bring(what string, all bool) (*Brought, error) {
 	}
 	sortEvents(es)
 
-	f := &files{s, map[string]*anchor.Text{}}
+	f := s.files()
 	res := &Brought{}
 	byNote := map[string][]*Event{}
 	var order []string
@@ -400,5 +400,5 @@ func (b *Book) Leave(what string) (int, error) {
 
 // Settle moves drafts to the commits that have been made since.
 func (s *Store) Settle() error {
-	return s.settle(s.head(), &files{s, map[string]*anchor.Text{}})
+	return s.settle(s.head(), s.files())
 }

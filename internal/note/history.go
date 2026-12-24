@@ -382,11 +382,13 @@ func (s *Store) compare(l *log, h Head, left []string, since string, reach, have
 	for _, n := range news {
 		byWho[n.who] = append(byWho[n.who], n)
 	}
+	whole := map[string]bool{} // commits here that are one commit there, not a squash
 	for _, o := range olds {
 		for _, n := range news {
 			if o.within(n) && !s.isAncestor(n.commit, o.commit) {
 				copyTo(o.commit, n.commit)
 				delete(open, o.commit)
+				whole[n.commit] = whole[n.commit] || len(o.files) == len(n.files)
 				break
 			}
 		}
@@ -403,7 +405,7 @@ func (s *Store) compare(l *log, h Head, left []string, since string, reach, have
 			continue
 		}
 		for _, n := range news {
-			if r.within(n) && !s.isAncestor(n.commit, r.commit) {
+			if r.within(n) && !whole[n.commit] && !s.isAncestor(n.commit, r.commit) {
 				for _, c := range r.has {
 					if open[c] {
 						copyTo(c, n.commit)

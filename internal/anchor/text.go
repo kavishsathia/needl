@@ -67,9 +67,19 @@ func FromLines(p string, lines []string) *Text {
 
 var ipython = regexp.MustCompile(`^\s*get_ipython\(\)\.(run_line_magic|system|getoutput)\("((?:[^"\\]|\\.)*)"(?:, *"((?:[^"\\]|\\.)*)")?\)\s*$`)
 
+var cellMagic = regexp.MustCompile(`^# START_CELL_MAGIC\("([^"]*)", "([^"]*)"\)`)
+
 // JupyterLab shows `%matplotlib inline` to a language server as a call. This
 // turns it back.
 func magic(l string) string {
+	if strings.HasPrefix(l, "# ") && strings.Contains(l, "_CELL_MAGIC") {
+		if m := cellMagic.FindStringSubmatch(l); m != nil {
+			return strings.TrimSpace("%%" + m[1] + " " + m[2])
+		}
+		if strings.TrimSpace(l) == "# END_CELL_MAGIC" {
+			return ""
+		}
+	}
 	if !strings.Contains(l, "get_ipython()") {
 		return l
 	}

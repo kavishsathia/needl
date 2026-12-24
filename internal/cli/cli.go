@@ -160,6 +160,8 @@ some of it:
 The language server, on stdin and stdout. Editors start it; docs/editors.md says how.
   --with         start this server too and pass everything through, for editors that talk to only one
                  server per language: needl lsp --with "pylsp"
+  --links        how links in hovers are written: file (default), or command or hash for editors with
+                 a needl extension
 `,
 	"guide":   "needl guide\n\nHow a coding agent should use needl.\n",
 	"settle":  "needl settle\n\nMoves drafts to the commits made since. Every other command does this too; the hook runs it.\n",
@@ -252,21 +254,14 @@ func run(argv []string, out, errw io.Writer) error {
 		fmt.Fprintln(out, "needl", Version)
 		return nil
 	case "lsp":
-		with := ""
-		for i := 0; i < len(rest); i++ {
-			w := rest[i]
-			switch {
-			case strings.HasPrefix(w, "--with="):
-				with = w[len("--with="):]
-			case w == "--with" && i+1 < len(rest):
-				i++
-				with = rest[i]
-			case w == "--stdio":
-			default:
-				return fmt.Errorf("needl lsp doesn't know %q\n\n%s", w, help["lsp"])
-			}
+		a, err := parse(rest, "with links", "stdio")
+		if err != nil {
+			return err
 		}
-		return lsp.Serve(os.Stdin, os.Stdout, with, Version)
+		if l := a.get("links"); l != "" && l != "file" && l != "command" && l != "hash" {
+			return fmt.Errorf("--links is file, command or hash, not %q", l)
+		}
+		return lsp.Serve(os.Stdin, os.Stdout, lsp.Options{With: a.get("with"), Links: a.get("links"), Version: Version})
 	}
 	cmd, ok := commands[name]
 	if !ok {

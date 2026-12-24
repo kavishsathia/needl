@@ -35,6 +35,9 @@ type doc struct {
 func (d *doc) parsed() *anchor.Text {
 	if d.text == nil {
 		d.text = anchor.Parse(d.rel, []byte(d.content))
+		if anchor.IsNotebook(d.rel) && len(d.text.Cells) == 0 && d.ws != nil {
+			d.text = anchor.SplitCells(d.rel, d.content, d.ws.disk(d.rel))
+		}
 	}
 	return d.text
 }

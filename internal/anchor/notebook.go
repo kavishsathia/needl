@@ -96,3 +96,29 @@ func JoinCells(p string, sources []string) *Text {
 	t.Cells = cells
 	return t
 }
+
+// SplitCells reads a notebook the way JupyterLab gives it to a server: the
+// sources of its cells with two empty lines in between, and nothing for a cell
+// that isn't code. disk is the notebook as it was saved last; it says how many
+// cells there should be.
+func SplitCells(p, content string, disk *Text) *Text {
+	t := NewText(p, content)
+	if disk == nil || len(disk.Cells) == 0 {
+		return t
+	}
+	parts := strings.Split(strings.TrimSuffix(strings.ReplaceAll(content, "\r\n", "\n"), "\n"), "\n\n\n")
+	if len(parts) != len(disk.Cells) {
+		return t // cells were added or removed, or one has empty lines inside
+	}
+	at := 0
+	for i, part := range parts {
+		n := strings.Count(part, "\n") + 1
+		c := Cell{ID: disk.Cells[i].ID, Code: disk.Cells[i].Code, From: at, To: min(at+n, len(t.Lines))}
+		if part == "" {
+			c.To = c.From
+		}
+		t.Cells = append(t.Cells, c)
+		at += n + 2
+	}
+	return t
+}

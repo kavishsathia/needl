@@ -60,7 +60,7 @@ func (s *Store) Load() (*Book, error) {
 		return nil, err
 	}
 	h := s.head()
-	f := &files{s, map[string]*anchor.Text{}}
+	f := s.files()
 	if err := s.settle(h, f); err != nil {
 		return nil, err
 	}

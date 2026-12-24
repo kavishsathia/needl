@@ -15,9 +15,12 @@ import (
 
 // files reads files of commits, of stashes and of the working tree, once each.
 type files struct {
-	s     *Store
-	known map[string]*anchor.Text
+	s       *Store
+	known   map[string]*anchor.Text
+	stashes []string
 }
+
+func (s *Store) files() *files { return &files{s: s, known: map[string]*anchor.Text{}} }
 
 func (f *files) load(specs map[string]string) { // path by "commit:path"
 	var need []string
@@ -341,17 +344,17 @@ func (s *Store) withCode(d *Draft, tip string, here bool, made []string, f *file
 	if at := firstWith(c, touched, f); at != "" {
 		return at
 	}
-	if here {
-		inWork := f.work(c.Path)
-		switch {
-		case fit(c, inWork) <= anchor.Nearby:
-			return "" // still not committed
-		case inWork == nil && f.at(tip, c.Path) == nil && len(made) > 0:
-			return made[0] // the file was renamed or deleted before it was committed
-		}
+	if !here || s.stashed(d, tip, f) {
+		return ""
 	}
-	if len(touched) > 0 {
-		return touched[0]
+	inWork := f.work(c.Path)
+	switch {
+	case fit(c, inWork) <= anchor.Nearby:
+		return "" // still not committed
+	case inWork == nil && f.at(tip, c.Path) == nil && len(made) > 0:
+		return made[0] // the file was renamed or deleted before it was committed
+	case len(touched) > 0:
+		return touched[0] // the lines were changed again before they were committed
 	}
 	return ""
 }
@@ -445,23 +448,6 @@ func along[T any](g []*Draft, taken map[*Draft]T) {
 // visible picks the drafts that the working tree should show, and lists those
 // that wait elsewhere.
 func (s *Store) visible(h Head, ds []*Draft, f *files) (show, wait []*Draft) {
-	var stashes []string
-	stashed := func(d *Draft) bool {
-		c := d.Event.Code
-		if !d.Fresh || c == nil || fit(c, f.work(c.Path)) == anchor.Same {
-			return false
-		}
-		if stashes == nil {
-			stashes, _ = s.Repo.Lines("log", "-g", "--format=%H", "refs/stash", "--")
-			stashes = append(stashes, "")
-		}
-		for _, st := range stashes[:len(stashes)-1] {
-			if fit(c, f.at(st, c.Path)) == anchor.Same || fit(c, f.at(st+"^3", c.Path)) == anchor.Same {
-				return alike(c, f.work(c.Path), f.at(h.Commit, c.Path))
-			}
-		}
-		return false
-	}
 	others := map[string][]*Draft{}
 	var order []string
 	for _, d := range ds {
@@ -471,7 +457,7 @@ func (s *Store) visible(h Head, ds []*Draft, f *files) (show, wait []*Draft) {
 				order = append(order, d.Branch)
 			}
 			others[d.Branch] = append(others[d.Branch], d)
-		case stashed(d):
+		case s.stashed(d, h.Commit, f):
 			wait = append(wait, d)
 		default:
 			show = append(show, d)
@@ -510,6 +496,26 @@ func (s *Store) visible(h Head, ds []*Draft, f *files) (show, wait []*Draft) {
 		}
 	}
 	return show, wait
+}
+
+// stashed says whether the code of a draft was put away with git stash: a stash
+// has it, and the working tree is like the commit where it would be.
+func (s *Store) stashed(d *Draft, head string, f *files) bool {
+	c := d.Event.Code
+	if !d.Fresh || c == nil || fit(c, f.work(c.Path)) == anchor.Same {
+		return false
+	}
+	if f.stashes == nil {
+		f.stashes, _ = s.Repo.Lines("log", "-g", "--format=%H", "refs/stash", "--")
+		f.stashes = append(f.stashes, "")
+	}
+	for _, st := range f.stashes[:len(f.stashes)-1] {
+		// The third parent of a stash has the files that git didn't know.
+		if fit(c, f.at(st, c.Path)) == anchor.Same || fit(c, f.at(st+"^3", c.Path)) == anchor.Same {
+			return alike(c, f.work(c.Path), f.at(head, c.Path))
+		}
+	}
+	return false
 }
 
 // alike says whether two versions of a file are the same where the code would be.

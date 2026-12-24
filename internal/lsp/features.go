@@ -407,10 +407,13 @@ func (s *server) execute(name string, args []json.RawMessage) (any, error) {
 	if len(args) == 0 || json.Unmarshal(args[0], &a) != nil || a.ID == "" {
 		return nil, fmt.Errorf("%s needs {\"id\": ...}", name)
 	}
-	var ws *workspace
-	for _, w := range s.roots {
-		if w.by[a.ID] != nil {
-			ws = w
+	ws := s.last
+	if ws == nil || ws.by[a.ID] == nil {
+		ws = nil
+		for _, w := range s.roots {
+			if w.by[a.ID] != nil {
+				ws = w
+			}
 		}
 	}
 	if ws == nil {

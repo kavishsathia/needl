@@ -372,3 +372,29 @@ func TestWhereItSquiggles(t *testing.T) {
 		t.Errorf("the lens is at %v", l)
 	}
 }
+
+// One editor has the same file open in two worktrees. A click counts where it was made.
+func TestClickInOneOfTwoWorktrees(t *testing.T) {
+	r := start(t)
+	other := filepath.Join(filepath.Dir(r.dir), "side")
+	r.git("worktree", "add", "-q", "-b", "side", other)
+	defer os.RemoveAll(other)
+	side := &repo{t: t, dir: other, ids: r.ids}
+	files := []string{"load.py", "../side/load.py"}
+	e := r.open(files...)
+	old := "median()"
+	for _, now := range []string{"mean()", "max()", "min()", "sum()"} {
+		for i, w := range []*repo{r, side} {
+			w.replace("load.py", old, now)
+			e.change(files[i], w.read("load.py"))
+		}
+		old = now
+		e.choose(files[1], e.lineOf(files[1], "fillna"), "Still holds")
+		if have := side.backlog(); len(have) > 0 {
+			t.Errorf("%s: the worktree still has %q", now, have)
+		}
+		if have := r.backlog(); len(have) != 1 {
+			t.Errorf("%s: the main one has %q", now, have)
+		}
+	}
+}

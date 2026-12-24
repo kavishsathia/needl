@@ -88,7 +88,7 @@ compares the commits left behind with the ones on your branch:
 |---|---|
 | amend, rebase, cherry-pick, squash merge, with the same change | **the same change has the same notes**: they are copied to the new commit |
 | amend or rebase where the change itself was edited | copied too: git's own log of the branch says which commit replaced which |
-| a cherry-pick or squash with conflicts, so the change is different | not certain, so nothing is copied. `needl list` and `needl backlog` say which notes have their code here but not their commit, and `needl bring` takes them along |
+| a cherry-pick or squash with conflicts, so the change is different | not certain, so nothing is copied. `needl list` and `needl backlog` say which notes have their code here but not their commit, and `needl bring` takes them along or `needl leave` says that they don't belong here |
 | `git reset --hard`, a deleted branch | the code is gone and so are its notes. `needl list --elsewhere` still finds them |
 | revert | the note stays, because the commit does, and says that its code is gone |
 | merge where both sides rewrote a note | both versions are shown, and it is in the backlog |
@@ -105,6 +105,10 @@ compares the commits left behind with the ones on your branch:
 Git neither pushes nor fetches notes unless asked. `needl sync` fetches the notes
 ref, merges it with `cat_sort_uniq`, and pushes; if somebody else pushed in
 between it starts over. Drafts stay on your machine, like uncommitted code.
+
+After `needl init --git`, `git fetch` and `git pull` also bring notes, into
+`refs/notes/needl-from/REMOTE`. needl reads those as well, so nothing has to be
+merged before you see them. Sharing your own still takes `needl sync`.
 
 ## Finding the lines again
 
@@ -125,7 +129,7 @@ and the backlog can't disagree, and an undo undoes it.
 
 | state | when | in the editor |
 |---|---|---|
-| `changed` | its lines are different | warning on the lines |
+| `changed` | its lines are different | warning on each line that changed |
 | `nearby` | its lines are the same, their surroundings aren't | information, says so |
 | `gone` | its lines aren't anywhere | warning where they used to be |
 | `rests` | a note it rests on was rewritten, retired, picked differently, or isn't on this branch | warning, names the note |
@@ -148,9 +152,9 @@ language's own server.
 |---|---|
 | `textDocument/didOpen`, `didChange` (incremental), `didSave`, `didClose` | keeps the buffer; squiggles follow about 0.1 s after typing stops |
 | `textDocument/hover` | the notes on that line, as markdown |
-| `textDocument/codeLens` | the title above the first line of each note, with its state if it isn't fine. Clicking runs `needl.page` |
+| `textDocument/codeLens` | the title above the first line of each note, what was chosen, and its state if it isn't fine: `Median for missing ages → median (code changed)`. Clicking runs `needl.page` |
 | `textDocument/publishDiagnostics` | the states above. `source` is `needl`, `code` is the state, `data` is `{"id": ...}`. If the client has no code lens, also a quiet hint `Why: TITLE` for every note |
-| `textDocument/codeAction` | follow a link, pick an alternative, still holds, look at this again, read the story. Kind `quickfix`, each with a `command` |
+| `textDocument/codeAction` | kind `quickfix`, each with a `command`. In this order: `Rests on: TITLE`, `Used by: TITLE (place)`, `Pick: NAME (why it was turned down)`, `Still holds`, `Look at this again`, `Read the whole story` |
 | `workspace/executeCommand` | the commands below |
 | `textDocument/definition`, `documentLink` | only in needl's own pages (see below), where they jump to the code |
 
@@ -158,11 +162,16 @@ Commands take one object as argument:
 
 | command | argument | effect |
 |---|---|---|
+| `needl.show` | `{"id"}` | returns the note as in a hover, `{"text"}`, and opens nothing |
 | `needl.follow` | `{"id"}` | opens the lines of that note, or its page if it is an idea |
 | `needl.page` | `{"id"}` | opens the page of that note: the whole story it is part of |
 | `needl.pick` | `{"id","choice"}` | picks an alternative |
 | `needl.confirm` | `{"id"}` | the note still holds |
 | `needl.question` | `{"id"}` | puts it in the agent's backlog |
+
+`follow` and `page` also return where they went, `{"uri", "selection", "text"}`
+(`text` only for a page), for clients that can't show a document when the server
+asks for it.
 
 What the server sends on its own: `publishDiagnostics`, `workspace/codeLens/refresh`
 if the client has it, and `window/showDocument` when a command opens something. It
@@ -170,7 +179,18 @@ never opens a popup by itself. When git changes underneath (a commit, another
 branch, a note written by an agent) it notices within about half a second.
 
 `initializationOptions`: `{"hints": true}` turns the quiet hints on whatever the
-client says about code lenses, `false` turns them off.
+client says about code lenses, `false` turns them off. `{"links": ...}`, or the
+flag `--links`, sets what links in a hover look like, because editors differ in
+what they follow:
+
+| | link | for |
+|---|---|---|
+| `file` | `file:///repo/src/eval.py#L12` | most editors |
+| `command` | `command:needl.follow?...` | VS Code |
+| `hash` | `#needl.follow:ID` | JupyterLab, where the extension follows it |
+
+A place in a notebook is `#cell=N`, counted from 0, except with `file`, where it is
+the line in the notebook's JSON.
 
 ### The hover
 
@@ -181,7 +201,7 @@ client says about code lenses, `false` turns them off.
 
 The why, as it was written.
 
-**Median** was chosen: skewed by a few very old patients, so the mean is too high.
+**median** was chosen: skewed by a few very old patients, so the mean is too high.
 
 Turned down:
 - **mean**: pulled up by outliers
@@ -190,9 +210,10 @@ Turned down:
 Assumes: ages are missing at random
 
 Rests on: [Missing values are random](file:///repo/.git/needl/pages/p3x8rt.md)
+
 Used by: [Same fill for the test set](file:///repo/src/eval.py#L12)
 
-claude (agent), 5 Jan 2026 · `7k2m9q`
+claude, 5 Jan 2026 · `7k2m9q`
 ```
 
 Links to code are `file:` links with `#L12`. Links to ideas go to their page.
@@ -202,7 +223,8 @@ Links to code are `file:` links with `#L12`. Links to ideas go to their page.
 A page is a markdown document with a note and the story around it: from the idea
 it goes back to, down to all code that rests on it, with links to the lines. Pages
 are written to `needl/pages/` inside the git directory when something links to
-them, never to the working tree. They can be deleted at any time.
+them, never to the working tree. Their links are relative, so they also work in a
+markdown preview. They can be deleted at any time.
 
 ### In front of another server
 
@@ -220,5 +242,18 @@ documents again; if it keeps crashing, needl goes on alone.
 ## Files
 
 Nothing is written to the working tree. Inside the git directory: the two refs, the
-pages, and `needl/cache.json`, which remembers which commits left behind were
-already compared. The cache can be deleted at any time.
+pages, `needl/cache.json`, which remembers which commits left behind were already
+compared, and `needl/reach.json`, which remembers which commits with notes a branch
+reaches. All of these can be deleted at any time.
+
+## Speed
+
+`python3 test/size.py path/to/needl` builds a repository with 20,000 commits and
+2,000 notes and measures there. On a small cloud machine with a few cores:
+
+| | usual | worst |
+|---|---|---|
+| `needl list`, `needl backlog` | 0.2 s | 0.3 s |
+| a hover | 6 ms | 13 ms |
+| from a key to its squiggle, with 0.1 s of waiting for the next key | 0.15 s | 0.18 s |
+| opening the first file | 0.3 s | |

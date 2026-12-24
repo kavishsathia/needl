@@ -24,6 +24,7 @@ type server struct {
 	docs     map[string]*doc
 	dirs     map[string]*workspace // by directory; nil if there is no repository
 	roots    map[string]*workspace
+	last     *workspace // where the reader was last; two worktrees can have the same note
 	opened   int
 	linkForm string
 
@@ -295,6 +296,9 @@ func (s *server) handle(m *message) {
 
 // own answers what needl knows, together with the other server if there is one.
 func (s *server) own(m *message, p *docParams, d *doc) bool {
+	if d != nil && d.ws != nil && (m.Method == "textDocument/hover" || m.Method == "textDocument/codeAction") {
+		s.last = d.ws
+	}
 	switch m.Method {
 	case "textDocument/hover":
 		text := ""

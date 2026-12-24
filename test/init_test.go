@@ -74,7 +74,7 @@ func TestWhatIsRefused(t *testing.T) {
 	r.refuses("too short", add("because ages are skewed")...)
 	r.refuses("what the code does", add("Fills the missing ages in df with the median of the ages.")...)
 	r.refuses("what the code does", add("This line calls fillna on ages and sets the age column of df to the result.")...)
-	r.refuses("3 lines of load.py have the text", "add", "load.py", "--at", "ages", "--title", "x", "--why", reason)
+	r.refuses("2 lines of load.py have the text", "add", "load.py", "--at", "ages", "--title", "x", "--why", reason)
 	r.refuses("no line", "add", "load.py", "--at", "nothing like it", "--title", "x", "--why", reason)
 	r.refuses("lines 1 to 16", "add", "load.py:99", "--title", "x", "--why", reason)
 	r.refuses("is empty. Point", "add", "load.py:2", "--title", "x", "--why", reason)

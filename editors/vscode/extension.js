@@ -43,7 +43,6 @@ async function open(params) {
   if (page?.panel.active) {
     viewColumn = page.panel.viewColumn === vscode.ViewColumn.One ? vscode.ViewColumn.Two : vscode.ViewColumn.One;
   }
-  const { start, end } = params.selection ?? { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } };
   const cell = uri.fragment.match(/^cell=(\d+)/);
   if (cell) {
     const index = Number(cell[1]);
@@ -52,7 +51,8 @@ async function open(params) {
     const editor = await vscode.window.showNotebookDocument(notebook, { viewColumn, selections: [at] });
     editor.revealRange(at, vscode.NotebookEditorRevealType.InCenterIfOutsideViewport);
   } else {
-    const selection = new vscode.Range(start.line, start.character, end.line, end.character);
+    const { line, character } = params.selection?.start ?? { line: 0, character: 0 };
+    const selection = new vscode.Range(line, character, line, character);
     await vscode.window.showTextDocument(uri.with({ fragment: "" }), { viewColumn, selection });
   }
   return { success: true };

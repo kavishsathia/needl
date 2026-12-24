@@ -24,10 +24,12 @@ class Editor:
                    JUPYTER_CONFIG_DIR=str(Path(home, "config")), JUPYTER_DATA_DIR=str(Path(home, "data")),
                    JUPYTER_RUNTIME_DIR=str(Path(home, "runtime")),
                    PATH=os.pathsep.join([bin, os.environ["PATH"]]))
+        Path(home, "config").mkdir()
+        Path(home, "config", "jupyter_lab_config.json").write_text('{"LabApp": {"news_url": null}}')
         self.log = Path(home, "jupyter.log")
         self.process = subprocess.Popen(
             [str(Path(bin, "jupyter-lab")), "--no-browser", f"--port={port}", "--IdentityProvider.token=",
-             "--LabApp.news_url=None", "--LabApp.check_for_updates_class=jupyterlab.NeverCheckForUpdate"],
+             "--LabApp.check_for_updates_class=jupyterlab.NeverCheckForUpdate"],
             cwd=folder, env=env, stdout=open(self.log, "w"), stderr=subprocess.STDOUT)
         self.playwright = sync_playwright().start()
         self.browser = self.playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM"))
@@ -165,12 +167,9 @@ class Editor:
 
     # --- the language's own server ---
 
-    def hover(self, text, word):
-        """Hold Ctrl and point at a word."""
-        self.key("Escape")
-        self.window.mouse.move(640, 5)
-        self.window.keyboard.down("Control")
-        spot = self.window.evaluate(
+    def spot(self, text, word):
+        """Where a word is on the screen."""
+        return self.window.evaluate(
             """([text, word]) => {
               for (const line of document.querySelectorAll('.jp-MainAreaWidget:not(.lm-mod-hidden) .cm-line')) {
                 if (!line.innerText.includes(text)) continue;
@@ -188,6 +187,13 @@ class Editor:
             }""",
             [text, word],
         )
+
+    def hover(self, text, word):
+        """Hold Ctrl and point at a word."""
+        self.key("Escape")
+        self.window.mouse.move(640, 5)
+        self.window.keyboard.down("Control")
+        spot = self.spot(text, word)
         for nudge in (0, 2, -2, 1):  # it looks when the mouse moves
             self.window.mouse.move(spot[0] + nudge, spot[1])
             if self.wait(self.window.locator(".lsp-hover").count, 2):
@@ -198,8 +204,8 @@ class Editor:
         return found.first.inner_text() if found.count() else ""
 
     def definition(self, text, word):
-        self.hover(text, word)  # to know where it is
-        self.line(text).locator("span", has_text=word).first.click(button="right")
+        self.window.mouse.click(*self.spot(text, word))  # it jumps from the cursor
+        self.window.mouse.click(*self.spot(text, word), button="right")
         self.window.locator(".lm-Menu-itemLabel", has_text="Jump to definition").click()
         time.sleep(2)
 

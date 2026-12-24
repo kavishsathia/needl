@@ -57,7 +57,7 @@ class Checks:
 
         def now():
             return {(sev, text) for sev, text in self.e.squiggles() if sev in ("warning", "information")
-                    and not text.startswith(("import", "from", "unused"))}
+                    and not text.startswith(("import", "from", "after.median"))}
 
         self.e.wait(lambda: now() == want)
         self.ok(what, now(), want)
@@ -90,7 +90,7 @@ class Checks:
         for part in ("a few very old patients", "loses a fifth", s.RANDOM):
             self.ok(f"the note shows {part!r}", part in " ".join(note.split()))
         if e.name == "Neovim":
-            e.follow(MIDDLE, f"Go to what it rests on: “{s.RANDOM}”")
+            e.follow(MIDDLE, f"Rests on: {s.RANDOM}")
         else:
             e.follow(MIDDLE, s.RANDOM)
         page = " ".join((e.wait(e.page) or "").split())
@@ -140,7 +140,7 @@ class Checks:
         e.wait(lambda: any(sev == "warning" for sev, _ in e.squiggles()))
         self.ok("the idea was rewritten: the code that rests on it is stale", any(
             sev == "warning" and "middle" in text for sev, text in e.squiggles()))
-        e.choose(MIDDLE, "Ask the agent")
+        e.choose(MIDDLE, "Look at this again")
         text = study.backlog()
         self.ok("look at this again: the agent's backlog says so", s.FILL in text and "again" in text)
         study.needl("confirm", study.ids[s.FILL])
@@ -157,7 +157,7 @@ class Checks:
         e.open("load.py")
         e.git_changed()
         self.titles("on main", s.FILL)
-        e.choose(MIDDLE, "Choose “mean”")
+        e.choose(MIDDLE, "Pick: mean")
         e.wait(lambda: any(sev == "warning" for sev, _ in e.squiggles()))
         self.ok("picked the mean: the code is squiggled", any(sev == "warning" and "middle" in t for sev, t in e.squiggles()))
         text = study.backlog()
@@ -249,6 +249,7 @@ def main():
             started = time.time()
             with tempfile.TemporaryDirectory(prefix="needl-", ignore_cleanup_errors=True) as home:
                 print(f"{name}: {part}")
+                Path(home, "home").mkdir()
                 study = Study(Path(home, "study"))
                 editor = importlib.import_module(name).Editor(study.path, Path(home, "home"), setup)
                 checks = Checks(editor, study)

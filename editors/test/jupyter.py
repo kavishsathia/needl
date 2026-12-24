@@ -218,7 +218,7 @@ class Editor:
 
     def new_line_above(self, text, line):
         self.go(text)
-        self.key("Home", "Home")
+        self.key("Home")  # to the first letter; a second time would go before the indentation
         self.window.keyboard.type(line, delay=15)
         self.key("Enter")
 

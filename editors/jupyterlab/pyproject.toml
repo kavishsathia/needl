@@ -1,0 +1,17 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "needl-jupyter"
+version = "0.1.0"
+description = "Shows needl's notes in JupyterLab, next to your code."
+requires-python = ">=3.9"
+dependencies = ["jupyterlab>=4.1,<5", "jupyterlab-lsp>=5.1"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["needl_jupyter"]
+
+[tool.hatch.build.targets.wheel.shared-data]
+"labextension" = "share/jupyter/labextensions/needl-jupyter"
+"jupyter-config/needl_jupyter.json" = "etc/jupyter/jupyter_server_config.d/needl_jupyter.json"

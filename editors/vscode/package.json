@@ -1,0 +1,49 @@
+{
+  "name": "needl",
+  "displayName": "needl",
+  "description": "Shows why the code is the way it is, next to the lines. Starts `needl lsp`; everything else is in the needl binary.",
+  "version": "0.1.0",
+  "publisher": "kavishsathia",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kavishsathia/needl"
+  },
+  "engines": {
+    "vscode": "^1.91.0"
+  },
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "configuration": {
+      "title": "needl",
+      "properties": {
+        "needl.path": {
+          "type": "string",
+          "default": "needl",
+          "scope": "machine-overridable",
+          "markdownDescription": "The `needl` program. A full path if it isn't on your PATH."
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "needl.restart",
+        "title": "Restart",
+        "category": "needl"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "esbuild extension.js --bundle --outfile=out/extension.js --external:vscode --format=cjs --platform=node --minify",
+    "package": "npm run build && vsce package --no-dependencies --allow-missing-repository -o needl.vsix"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "vscode-languageclient": "^12.0.0"
+  }
+}

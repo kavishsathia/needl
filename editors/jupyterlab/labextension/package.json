@@ -1,0 +1,13 @@
+{
+  "name": "needl-jupyter",
+  "version": "0.1.0",
+  "description": "Shows needl's notes in JupyterLab, next to your code.",
+  "license": "MIT",
+  "jupyterlab": {
+    "extension": true,
+    "_build": {
+      "load": "static/remoteEntry.js",
+      "extension": "./extension"
+    }
+  }
+}

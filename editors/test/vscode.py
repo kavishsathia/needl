@@ -5,6 +5,7 @@ import re
 import shutil
 import socket
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -52,7 +53,8 @@ class Editor:
         flags = ["--no-sandbox", f"--user-data-dir={user}", f"--extensions-dir={extensions}"]
         subprocess.run([script, *flags, "--install-extension", str(HERE.parent / "vscode" / "needl.vsix")],
                        check=True, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
-        (user / "User" / "settings.json").write_text(json.dumps({**SETTINGS, **(settings or {})}))
+        chosen = {**SETTINGS, "python.defaultInterpreterPath": sys.executable, **(settings or {})}
+        (user / "User" / "settings.json").write_text(json.dumps(chosen))
         with socket.socket() as s:
             s.bind(("127.0.0.1", 0))
             port = s.getsockname()[1]
@@ -181,10 +183,13 @@ class Editor:
         return self.hover_text()
 
     def actions(self, text):
-        self.go(text)
-        self.key("Control+.")
         rows = self.window.locator(".action-widget .monaco-list-row.action")
-        self.wait(rows.count, 6)
+        for _ in range(4):  # it waits for every server, and Python's takes a while to start
+            self.go(text)
+            time.sleep(0.5)
+            self.key("Control+.")
+            if self.wait(rows.count, 5):
+                break
         return [plain(t) for t in rows.all_inner_texts()]
 
     def leave_menu(self):

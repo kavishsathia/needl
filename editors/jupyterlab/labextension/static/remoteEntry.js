@@ -69,6 +69,8 @@
       listening.add(connection);
       connection.connection.onRequest("workspace/codeLens/refresh", () => {
         for (const open of opened) open.later();
+        clearTimeout(page.timer);
+        page.timer = setTimeout(() => page.refresh().catch(() => {}), 400);
         return null;
       });
     });
@@ -257,7 +259,7 @@
             const result = await run(file.connection, action.command, action.arguments[0]);
             if (action.command === "needl.page") {
               this.close();
-              return page.open(file, result);
+              return page.open(file, id, result);
             }
             await file.refresh();
             await this.open(file, id);
@@ -295,8 +297,9 @@
     document.addEventListener("keydown", (event) => event.key === "Escape" && card.close(), true);
 
     const page = {
-      async open(file, { text } = {}) {
+      async open(file, id, { text } = {}) {
         if (!text) return;
+        Object.assign(this, { file, id, text });
         const content = await render(text);
         if (!this.panel || this.panel.isDisposed) {
           const inside = new widgets.Panel();
@@ -311,9 +314,17 @@
         while (inside.widgets.length) inside.widgets[0].dispose();
         inside.addWidget(content);
         inside.node.needl = file;
-        inside.node.scrollTop = 0;
+        if (this.shown !== id) inside.node.scrollTop = 0;
+        this.shown = id;
         if (!this.panel.isAttached) app.shell.add(this.panel, "main", { mode: "split-right", activate: false });
         else if (!this.panel.isVisible) app.shell.activateById(this.panel.id);
+      },
+      // A page that is open follows the notes.
+      async refresh() {
+        const { file, id, text, panel } = this;
+        if (!panel?.isVisible || !file.connection) return;
+        const result = await run(file.connection, "needl.page", { id });
+        if (result?.text && result.text !== text && this.id === id) await this.open(file, id, result);
       },
     };
 
@@ -333,7 +344,7 @@
           .then(async (result) => {
             if (!result) return;
             card.close();
-            if (result.text) await page.open(file, result);
+            if (result.text) await page.open(file, id, result);
             else await jump(result);
           })
           .catch((error) => apputils.Notification.error(`needl: ${error.message}`));

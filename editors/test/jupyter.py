@@ -24,8 +24,9 @@ class Editor:
                    JUPYTER_CONFIG_DIR=str(Path(home, "config")), JUPYTER_DATA_DIR=str(Path(home, "data")),
                    JUPYTER_RUNTIME_DIR=str(Path(home, "runtime")),
                    PATH=os.pathsep.join([bin, os.environ["PATH"]]))
-        Path(home, "config").mkdir()
-        Path(home, "config", "jupyter_lab_config.json").write_text('{"LabApp": {"news_url": null}}')
+        choices = Path(home, "config", "labconfig", "default_setting_overrides.json")
+        choices.parent.mkdir(parents=True)
+        choices.write_text('{"@jupyterlab/apputils-extension:notification": {"fetchNews": "false"}}')
         self.log = Path(home, "jupyter.log")
         self.process = subprocess.Popen(
             [str(Path(bin, "jupyter-lab")), "--no-browser", f"--port={port}", "--IdentityProvider.token=",

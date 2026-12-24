@@ -126,7 +126,7 @@ class Editor:
 
     def at(self):
         name = plain(self.window.locator(".editor-group-container.active .tab.active .label-name").first.inner_text())
-        text = self.window.evaluate(
+        text = self.wait(lambda: self.window.evaluate(
             """() => {
               const cursor = document.querySelector('.monaco-editor.focused .cursors-layer .cursor');
               const editor = cursor && cursor.closest('.monaco-editor');
@@ -138,18 +138,22 @@ class Editor:
               }
               return '';
             }"""
-        )
+        ), 4)
         return name, plain(text)
 
     # --- moving ---
 
     def open(self, name):
-        self.key("Escape", "Control+p")
-        self.type(name)
-        time.sleep(0.6)
-        self.key("Enter")
-        self.wait(lambda: self.window.locator(".tab.active .label-name", has_text=name).count(), 10)
-        time.sleep(0.7)
+        tab = self.window.locator(".editor-group-container.active .tab.active .label-name", has_text=name)
+        for _ in range(4):  # the list of files may not be there yet
+            self.key("Escape", "Control+p")
+            self.type(name)
+            time.sleep(0.6)
+            self.key("Enter")
+            if self.wait(tab.count, 4):
+                time.sleep(0.7)
+                return
+        raise AssertionError(f"{name} doesn't open")
 
     def line(self, text):
         # What is drawn has no-break spaces in place of spaces.
@@ -238,8 +242,9 @@ class Editor:
     def definition(self, text, word):
         self.key("Escape")
         self.line(text).locator("span span").filter(has_text=word).first.click()
+        before = self.at()
         self.key("F12")
-        time.sleep(1.5)
+        self.wait(lambda: self.at() != before, 20)  # the Python server may still be starting
 
     # --- changing code ---
 
@@ -262,8 +267,9 @@ class Editor:
     def git_changed(self):
         time.sleep(1.5)  # it reads the files again by itself
 
-    def picture(self, path):
-        self.window.screenshot(path=str(path))
+    def picture(self, path, height=None):
+        clip = height and {"x": 0, "y": 0, "width": self.window.evaluate("innerWidth"), "height": height}
+        self.window.screenshot(path=str(path), clip=clip)
 
 
 def plain(text):

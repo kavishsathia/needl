@@ -27,6 +27,8 @@ If VS Code can't find `needl`, give its full path in the setting `needl.path`.
 | pick another alternative, say that it still holds, ask to look again | put the cursor on the line, `Ctrl+.` (Mac: `Cmd+.`) |
 | see everything that is stale | the Problems panel, `Ctrl+Shift+M` |
 
+![Code on the left, the story of its notes on the right](pictures/vscode-story.png)
+
 ## JupyterLab
 
 JupyterLab 4.1 or newer. Install this where JupyterLab is installed, and start it
@@ -52,6 +54,11 @@ It works in notebooks and in files. JupyterLab must be started in the folder of 
 repository or above it. After you switched to another branch, `File > Reload from
 Disk` reads the open file again, as always in JupyterLab.
 
+For some Python servers jupyterlab-lsp keeps a copy of open notebooks in a folder
+`.virtual_documents`. Add that to `.gitignore`, like `.ipynb_checkpoints`.
+
+![A note opened from its title above a cell](pictures/jupyterlab.png)
+
 ## Neovim
 
 Neovim 0.12 or newer, no plugin. In `init.lua`:
@@ -72,6 +79,8 @@ vim.lsp.codelens.enable()
 
 `Ctrl-w d` shows the text of a squiggle. Neovim reads files again after you
 switched branches when you come back to its window; `:checktime` does it right away.
+
+![The median became a mean two lines above, and the note says so](pictures/neovim.png)
 
 ## Helix
 

@@ -22,6 +22,12 @@ async function start() {
       initializationOptions: { links: "command" },
       middleware: {
         window: { showDocument: open },
+        // VS Code shows what the squiggle says above the note, so the note needn't say it too.
+        async provideHover(document, position, token, next) {
+          const hover = await next(document, position, token);
+          for (const md of hover?.contents ?? []) md.value = md.value?.replace(/^(\*[^*\n].*\* {2}\n)+\n/gm, "");
+          return hover;
+        },
         async executeCommand(name, args, next) {
           const result = await next(name, args);
           if (name === "needl.page" && result?.text) await showPage(args[0].id, result.text);
@@ -81,6 +87,7 @@ async function showPage(id, text) {
 <style>
   body { max-width: 46em; padding: 8px 24px; line-height: 1.6; font-size: 14px; }
   h1, h2, h3 { font-weight: 600; line-height: 1.25; }
+  pre { overflow-x: auto; padding: 8px 12px; background: var(--vscode-textCodeBlock-background); }
   a { text-decoration: none; } a:hover { text-decoration: underline; }
 </style>
 <body>${body}

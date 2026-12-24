@@ -6,7 +6,8 @@
 
 `needl` has to be on the PATH. What else each editor needs:
 
-  nvim      Neovim 0.12 or newer on the PATH, or NVIM=/path/to/nvim
+  nvim      Neovim 0.12 or newer on the PATH, or NVIM=/path/to/nvim. For pictures of it
+            also `npm install` in editors/test
   vscode    editors/vscode/needl.vsix (npm install && npm run package there), `code` on
             the PATH or VSCODE=/path/to/code, and a display. VSCODE_PYTHON_EXTENSIONS is
             a folder with extensions in it, among them ms-python.python

@@ -252,9 +252,12 @@
         if (!text) return this.close();
         const content = await render(text);
         const buttons = element("div", "needl-buttons");
-        for (const action of await file.actions(id)) {
+        const actions = await file.actions(id);
+        actions.sort((a, b) => (b.command === "needl.confirm") - (a.command === "needl.confirm"));
+        for (const action of actions) {
           if (action.command === "needl.follow") continue; // they are links in the text
-          const button = element("button", "needl-button", action.label);
+          const { choice } = action.arguments[0]; // the text already says what speaks against it
+          const button = element("button", "needl-button", choice ? `Pick: ${choice}` : action.label);
           button.onclick = async () => {
             const result = await run(file.connection, action.command, action.arguments[0]);
             if (action.command === "needl.page") {
@@ -411,7 +414,8 @@
 .needl-titles { font-family: var(--jp-ui-font-family); line-height: 1.5; }
 .needl-title { all: unset; cursor: pointer; font-size: 11px; color: var(--jp-ui-font-color2); margin-right: 12px; }
 .needl-title:hover { color: var(--jp-content-link-color); text-decoration: underline; }
-.needl-card { position: fixed; z-index: 1000; width: max-content; max-width: 560px; max-height: 60vh; overflow: auto; box-sizing: border-box; padding: 12px 16px; background: var(--jp-layout-color1); border: 1px solid var(--jp-border-color1); border-radius: 4px; box-shadow: var(--jp-elevation-z6); }
+.needl-card { position: fixed; z-index: 1000; width: max-content; max-width: 560px; max-height: 60vh; display: flex; flex-direction: column; box-sizing: border-box; padding: 12px 16px; background: var(--jp-layout-color1); border: 1px solid var(--jp-border-color1); border-radius: 4px; box-shadow: var(--jp-elevation-z6); }
+.needl-card .needl-text { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .needl-text.jp-RenderedMarkdown { padding: 0; font-size: var(--jp-ui-font-size1); color: var(--jp-ui-font-color1); }
 .needl-text .jp-InternalAnchorLink { display: none; }
 .needl-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }

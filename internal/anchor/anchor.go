@@ -98,6 +98,7 @@ type Match struct {
 	From, To int     // the note's lines; To is after the last. Where they were, if they are gone.
 	Around   [2]int  // the surroundings, the same way
 	Score    float64 // how much of the block was found, from 0 to 1
+	Edited   []int   // which of the note's lines are new, if it changed
 }
 
 // weight says how much a line tells about where we are.
@@ -443,6 +444,10 @@ func (m *Match) compare(c *Code, b, t *Text) State {
 	own, ownNow := solidOf(b, c.From, c.To), solidOf(t, m.From, m.To)
 	all, allNow := solidOf(b, 0, len(b.norm)), solidOf(t, now.from, now.to)
 	if !slices.Equal(own, ownNow) && !sameJoined(own, ownNow) {
+		m.Edited = edited(b.norm[c.From:c.To], t.norm[m.From:m.To])
+		for i := range m.Edited {
+			m.Edited[i] += m.From
+		}
 		return Changed
 	}
 	if !slices.Equal(all, allNow) {
@@ -505,9 +510,10 @@ func depthChange(c *Code, b, t *Text, m *Match, now span) State {
 			continue
 		}
 		if rows[n] >= c.From && rows[n] < c.To {
-			return Changed
+			m.Edited = append(m.Edited, m.From+rows[n]-c.From)
+			res = Changed
 		}
-		res = Nearby
+		res = max(res, Nearby)
 	}
 	return res
 }

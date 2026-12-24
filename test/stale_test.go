@@ -341,3 +341,34 @@ func TestSpeedOfSquiggles(t *testing.T) {
 		t.Errorf("the squiggle came after %v", d)
 	}
 }
+
+// Only the lines that changed are underlined, from their first letter on.
+func TestWhereItSquiggles(t *testing.T) {
+	r := newRepo(t)
+	r.write("load.py", load)
+	r.keep([]string{"add", "load.py:7-10", "--title", "A", "--why", reason, "--json"})
+	r.commit("one")
+	e := r.open("load.py")
+	ranges := func() []rng {
+		e.mu.Lock()
+		defer e.mu.Unlock()
+		var res []rng
+		for _, d := range e.diags[e.uri("load.py")] {
+			res = append(res, d.Range)
+		}
+		return res
+	}
+	e.change("load.py", strings.Replace(load, "median()", "mean()", 1))
+	want := []rng{{pos{8, 4}, pos{8, 40}}}
+	if !e.until(func() bool { return slices.Equal(ranges(), want) }) {
+		t.Errorf("one line: %v, want %v", ranges(), want)
+	}
+	e.change("load.py", strings.Replace(e.docs["load.py"], "return df\n", "return df[1:]  \n", 1))
+	want = append(want, rng{pos{9, 4}, pos{9, 17}})
+	if !e.until(func() bool { return slices.Equal(ranges(), want) }) {
+		t.Errorf("two lines: %v, want %v", ranges(), want)
+	}
+	if l := e.lenses("load.py")[0].Range; l != (rng{pos{6, 4}, pos{6, 26}}) {
+		t.Errorf("the lens is at %v", l)
+	}
+}

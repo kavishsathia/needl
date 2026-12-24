@@ -119,6 +119,13 @@ func (ws *workspace) fingerprint() string {
 		names = append(names, "refs/heads/"+ws.book.Head.Branch)
 	}
 	look(r.Common, names...)
+	if ws.book != nil { // drafts wait for their code, and it may just have come back
+		for _, d := range ws.book.Waiting {
+			if d.Fresh && d.Event.Code != nil {
+				look(r.Root, d.Event.Code.Path)
+			}
+		}
+	}
 	return b.String()
 }
 
@@ -255,7 +262,8 @@ func (ws *workspace) cells(path string) []*doc {
 // spot is where a note is in an open document.
 type spot struct {
 	*note.Status
-	from, to int // lines of the document; to is the last one
+	from, to int   // lines of the document; to is the last one
+	edited   []int // the lines that changed
 }
 
 // spots gives the notes that a document shows, from top to bottom.
@@ -281,10 +289,18 @@ func (d *doc) spots() []spot {
 			if from < c.From || from >= max(c.To, c.From+1) {
 				continue
 			}
-			res = append(res, spot{st, from - c.From, max(min(last, c.To-1)-c.From, 0)})
+			sp := spot{Status: st, from: from - c.From, to: max(min(last, c.To-1)-c.From, 0)}
+			for _, e := range st.Match.Edited {
+				sp.edited = append(sp.edited, e-c.From)
+			}
+			res = append(res, sp)
 			continue
 		}
-		res = append(res, spot{st, st.Text.ShowLine(from), st.Text.ShowLine(last)})
+		sp := spot{Status: st, from: st.Text.ShowLine(from), to: st.Text.ShowLine(last)}
+		for _, e := range st.Match.Edited {
+			sp.edited = append(sp.edited, st.Text.ShowLine(e))
+		}
+		res = append(res, sp)
 	}
 	slices.SortStableFunc(res, func(a, b spot) int { return cmp.Compare(a.from, b.from) })
 	return res

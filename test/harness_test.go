@@ -593,7 +593,7 @@ func (e *editor) squiggles() []string {
 	var res []string
 	for f := range e.docs {
 		for _, d := range e.diags[e.uri(f)] {
-			if d.Source == "needl" {
+			if d.Source == "needl" && !strings.HasSuffix(d.Message, "changed too.") {
 				t := strings.TrimPrefix(d.Message, "“")
 				t, _, _ = strings.Cut(t, "”")
 				res = append(res, fmt.Sprintf("%s: %v", t, d.Code))

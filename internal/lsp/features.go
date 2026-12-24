@@ -78,9 +78,8 @@ func (s *server) lenses(d *doc) []codeLens {
 			}
 			title += " (" + strings.Join(ks, ", ") + ")"
 		}
-		p := position{Line: sp.from}
 		res = append(res, codeLens{
-			Range:   span{p, position{Line: sp.from, Character: width(d.line(sp.from), s.encoding)}},
+			Range:   s.solid(d, sp.from),
 			Command: lspCommand{title, "needl.page", []any{map[string]string{"id": sp.ID}}},
 			Data:    ours,
 		})
@@ -92,22 +91,20 @@ var ours = map[string]any{"needl": true}
 
 // ---- diagnostics
 
+// solid is the text of a line without the space around it.
+func (s *server) solid(d *doc, line int) span {
+	l := d.line(line)
+	text := strings.TrimLeft(l, " \t")
+	from := width(l[:len(l)-len(text)], s.encoding)
+	return span{position{line, from}, position{line, from + width(strings.TrimRight(text, " \t"), s.encoding)}}
+}
+
 func (s *server) diagnostics(d *doc) []diagnostic {
 	res := []diagnostic{}
 	for _, sp := range d.spots() {
-		first := d.line(sp.from)
-		indent := first[:len(first)-len(strings.TrimLeft(first, " \t"))]
-		to := sp.to
-		if to-sp.from > 3 {
-			to = sp.from
-		}
-		r := span{position{sp.from, width(indent, s.encoding)}, position{to, width(d.line(to), s.encoding)}}
-		if r.End == r.Start {
-			r.End.Character++
-		}
+		r := s.solid(d, sp.from)
 		if len(sp.Reasons) == 0 {
 			if s.hints {
-				r.End = position{sp.from, width(first, s.encoding)}
 				res = append(res, diagnostic{Range: r, Severity: 4, Code: "why", Source: "needl", Message: "Why: " + sp.Note.Text.Title, Data: map[string]any{"id": sp.ID}})
 			}
 			continue
@@ -122,7 +119,18 @@ func (s *server) diagnostics(d *doc) []diagnostic {
 			}
 		}
 		g.Message = "“" + sp.Note.Text.Title + "”: " + strings.Join(says, " ")
-		res = append(res, g)
+		if !sp.Is(note.IsChanged) || len(sp.edited) == 0 {
+			res = append(res, g)
+			continue
+		}
+		// Under each line that changed, and the whole message once.
+		for i, l := range sp.edited[:min(len(sp.edited), 10)] {
+			g.Range = s.solid(d, l)
+			if i == 1 {
+				g.Message, g.Related = "“"+sp.Note.Text.Title+"”: This line changed too.", nil
+			}
+			res = append(res, g)
+		}
 	}
 	return res
 }

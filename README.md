@@ -101,8 +101,10 @@ retired. You can read them without needl:
 needl has no database, no daemon and no account, and sends nothing anywhere except to
 your git remote when you run `needl sync`. To remove it all:
 
-    git update-ref -d refs/notes/needl
-    git update-ref -d refs/needl/drafts
+    git for-each-ref --format='delete %(refname)' refs/notes/needl refs/notes/needl-from refs/needl | git update-ref --stdin
+    git push origin :refs/notes/needl       if you have run needl sync
+
+and take out what `needl init` added, which it lists.
 
 [docs/design.md](docs/design.md) says exactly how notes find their lines again, when
 they count as stale, and what the language server speaks.

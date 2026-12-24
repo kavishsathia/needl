@@ -322,7 +322,7 @@
     document.addEventListener(
       "click",
       (event) => {
-        const link = event.target.closest?.('a[href^="#needl."]');
+        const link = event.target.closest?.('a[href^="#needl.follow:"], a[href^="#needl.page:"]');
         if (!link) return;
         event.preventDefault();
         event.stopPropagation();

@@ -28,7 +28,9 @@ what the experiment should show. Write these first; code points back to them.
 **A decision**, whenever you could have gone another way and it could change a
 result or the way somebody uses this: how missing data is handled, how a baseline
 is tuned, a split, a metric, a seed, a threshold, a library, what is left out.
-Decide, go on, and write it down. Don't stop to ask.
+Decide, go on, and write it down. Don't stop to ask. One question for each note:
+which baseline and which error measure are two decisions, because the researcher may
+agree with one of them only.
 
     needl decide src/load.py --at "fillna(" \
       --question "How to fill missing ages?" \
@@ -59,17 +61,36 @@ tried, which idea it follows from.
 | Uses a timeout of 600 seconds. | Three solvers never finish on the 12 largest graphs. 600 s is where the slowest one that does finish is done (540 s). |
 | Drops rows with missing labels. | A missing label means that the annotators disagreed, so these are the hardest cases. Dropping them makes every model look better than it is. |
 
-- Only write what you know. If you picked a number without a reason, say exactly
-  that: "20 is a guess, nothing was tried." This is worth more than an invented
-  reason.
-- `--assumes` is for what would make this wrong if it weren't true.
+- Give the numbers you saw. "Loses many days" leaves the reader guessing; "leaves 0
+  of 14 test days for the field station" tells them what the table can't show. If you
+  don't have the number and it takes a minute to get, get it.
+- Only write what you know. If you picked a value without a reason, say exactly
+  that: "20 is a guess, nothing else was tried." This is worth more than an invented
+  reason, and it is what the researcher most needs to hear.
+- `--assumes` is for what has to be true for this to be right, and that you didn't
+  check: "the jump on day 30 is a new sensor, not the weather".
 - `--rests-on` connects a note to the idea or decision it follows from. A note
   with no link is one the researcher has to place alone.
-- If the researcher told you the reason, add `--researcher`.
+- If the reason or the choice came from the researcher, add `--researcher`, also when
+  they tell you to change something. Keep what they said, not a shorter version.
 - No note for what any reader would expect. Five notes that matter are read; forty
   are not.
 
 ## Before you say that you are done
+
+Read your change once more as the person who has to defend it in front of a reviewer.
+For each of these, is the reason in a note, or did it stay in your head?
+
+- every number that you typed in, and whether you tried another one
+- everything that is left out, replaced or treated in a special way, and how much of
+  the data that is
+- what the result is compared with, how it is measured, how the data was split
+- what you noticed and did nothing about: "the bridge sensor shows the same value for
+  five days; it is still in the data"
+- the result itself: a note where it is computed or printed that says how far it can
+  be trusted, and what would change it most
+
+Then
 
     needl backlog
 
@@ -83,9 +104,10 @@ or asked a question. For each one, read the why and the new code, then:
 
 If the new code breaks the why, the code may be what is wrong. Change that.
 
-If the researcher picked another alternative, change the code to follow it, then
+If the researcher picked another alternative, or told you to do it differently, change
+the code to follow it, then
 
-    needl rewrite ID --chose "NAME: why it is right" --instead "OLD NAME: why not any more"
+    needl rewrite ID --researcher --chose "NAME: their reason" --instead "OLD NAME: why not any more"
 
 Don't confirm to make the list empty: a wrong note that says "confirmed" is worse
 than none.

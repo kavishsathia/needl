@@ -60,6 +60,7 @@ func (e *editor) all(f string) (needl, theirs int) {
 }
 
 func TestWithPylsp(t *testing.T) {
+	t.Parallel()
 	r := startWith(t)
 	e := r.editor
 	for _, c := range []string{"completionProvider", "renameProvider", "referencesProvider", "signatureHelpProvider"} {
@@ -120,6 +121,7 @@ func TestWithPylsp(t *testing.T) {
 }
 
 func TestTheOtherServerCrashes(t *testing.T) {
+	t.Parallel()
 	r := startWith(t)
 	e := r.editor
 	theirs := func() bool { _, n := e.all("load.py"); return n == 1 }
@@ -152,6 +154,7 @@ func TestTheOtherServerCrashes(t *testing.T) {
 }
 
 func TestTheOtherServerKeepsCrashing(t *testing.T) {
+	t.Parallel()
 	r := startWith(t)
 	e := r.editor
 	for range 8 {
@@ -177,6 +180,7 @@ func TestTheOtherServerKeepsCrashing(t *testing.T) {
 }
 
 func TestTheOtherServerIsSlow(t *testing.T) {
+	t.Parallel()
 	r := startWith(t)
 	e := r.editor
 	if !e.until(func() bool { _, n := e.all("load.py"); return n == 1 }) {
@@ -201,6 +205,7 @@ func TestTheOtherServerIsSlow(t *testing.T) {
 }
 
 func TestNoOtherServer(t *testing.T) {
+	t.Parallel()
 	r := newRepo(t)
 	r.write("load.py", load)
 	r.add("A", "load.py", "fillna")

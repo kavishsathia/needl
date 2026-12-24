@@ -39,6 +39,7 @@ func bench() []cell {
 }
 
 func TestNotebookOnDisk(t *testing.T) {
+	t.Parallel()
 	r := newRepo(t)
 	cells := bench()
 	r.write("bench.ipynb", notebook(cells))
@@ -80,6 +81,7 @@ func TestNotebookOnDisk(t *testing.T) {
 
 // The three ways in which editors show a notebook to a language server.
 func TestNotebookInEditors(t *testing.T) {
+	t.Parallel()
 	setup := func(t *testing.T) *repo {
 		r := newRepo(t)
 		r.write("bench.ipynb", notebook(bench()))

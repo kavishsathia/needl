@@ -1,7 +1,6 @@
 package test
 
 import (
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -9,9 +8,8 @@ import (
 
 // The example builds, and has a different decision on each branch.
 func TestExample(t *testing.T) {
+	t.Parallel()
 	r := newRepo(t)
-	os.Setenv("NEEDL", binary)
-	defer os.Unsetenv("NEEDL")
 	script, _ := filepath.Abs("../examples/build.sh")
 	if out, code := r.run("sh", script, "study"); code != 0 {
 		t.Fatalf("exit code %d:\n%s", code, out)

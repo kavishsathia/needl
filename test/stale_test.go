@@ -46,6 +46,7 @@ var edits = []struct {
 }
 
 func TestSquiggles(t *testing.T) {
+	t.Parallel()
 	for _, tt := range edits {
 		t.Run(strings.ReplaceAll(tt.name, " ", "_"), func(t *testing.T) {
 			r := start(t)
@@ -100,6 +101,7 @@ func TestSquiggles(t *testing.T) {
 }
 
 func TestMovedToAnotherFile(t *testing.T) {
+	t.Parallel()
 	r := start(t)
 	r.git("mv", "load.py", "data.py")
 	r.needsOnly("renamed")
@@ -132,6 +134,7 @@ func TestMovedToAnotherFile(t *testing.T) {
 }
 
 func TestAnswers(t *testing.T) {
+	t.Parallel()
 	r := start(t)
 	idea := r.add("random", "", "")
 	b := r.add("B", "model.py", "Ridge(alpha", "--rests-on", idea)
@@ -173,6 +176,7 @@ func TestAnswers(t *testing.T) {
 }
 
 func TestDecisions(t *testing.T) {
+	t.Parallel()
 	r := start(t)
 	r.needl("retire", r.ids["A"], "--because", "the decision says it better")
 	id := r.decide("How to fill?", "load.py", "fillna")
@@ -223,6 +227,7 @@ func TestDecisions(t *testing.T) {
 }
 
 func TestTheEditorButtons(t *testing.T) {
+	t.Parallel()
 	r := start(t)
 	line := r.editor.lineOf("load.py", "fillna")
 	r.editor.choose("load.py", line, "Look at this again")
@@ -245,6 +250,7 @@ func TestTheEditorButtons(t *testing.T) {
 
 // Going from an idea to code, to another file, and back up.
 func TestFlow(t *testing.T) {
+	t.Parallel()
 	r := start(t)
 	e := r.editor
 	idea := r.add("random", "", "")
@@ -320,6 +326,7 @@ func TestFlow(t *testing.T) {
 
 // A page that is open is written again when something in it changes.
 func TestOpenPageStaysFresh(t *testing.T) {
+	t.Parallel()
 	r := start(t)
 	r.editor.choose("load.py", 8, "Read the whole story")
 	page := filepath.Join(r.dir, ".git", "needl", "pages", r.ids["A"]+".md")
@@ -332,7 +339,7 @@ func TestOpenPageStaysFresh(t *testing.T) {
 	delete(r.editor.docs, rel)
 }
 
-func TestSpeedOfSquiggles(t *testing.T) {
+func TestSpeedOfSquiggles(t *testing.T) { // on its own, because it measures
 	r := start(t)
 	e := r.editor
 	from := time.Now()
@@ -347,6 +354,7 @@ func TestSpeedOfSquiggles(t *testing.T) {
 
 // Only the lines that changed are underlined, from their first letter on.
 func TestWhereItSquiggles(t *testing.T) {
+	t.Parallel()
 	r := newRepo(t)
 	r.write("load.py", load)
 	r.keep([]string{"add", "load.py:7-10", "--title", "A", "--why", reason, "--json"})
@@ -378,6 +386,7 @@ func TestWhereItSquiggles(t *testing.T) {
 
 // One editor has the same file open in two worktrees. A click counts where it was made.
 func TestClickInOneOfTwoWorktrees(t *testing.T) {
+	t.Parallel()
 	r := start(t)
 	other := filepath.Join(filepath.Dir(r.dir), "side")
 	r.git("worktree", "add", "-q", "-b", "side", other)

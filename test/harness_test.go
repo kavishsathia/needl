@@ -6,6 +6,7 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -35,8 +36,17 @@ func TestMain(m *testing.M) {
 	os.Setenv("GIT_CONFIG_GLOBAL", config)
 	os.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	os.Setenv("NEEDL_AGENT", "tester")
+	os.Setenv("NEEDL", binary)                                            // for examples/build.sh
+	os.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH")) // for hooks
 	for _, v := range []string{"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"} {
 		os.Unsetenv(v)
+	}
+	// Each test has a few processes of its own, so two at a time are enough.
+	flag.Parse()
+	given := false
+	flag.Visit(func(f *flag.Flag) { given = given || f.Name == "test.parallel" })
+	if !given {
+		flag.Set("test.parallel", "2")
 	}
 	code := m.Run()
 	os.RemoveAll(dir)
@@ -60,17 +70,24 @@ func newRepo(t *testing.T) *repo {
 
 func (r *repo) run(name string, args ...string) (string, int) {
 	r.t.Helper()
+	out, errs, code := r.apart(name, args...)
+	return out + errs, code
+}
+
+// apart keeps what goes to stdout and to stderr apart.
+func (r *repo) apart(name string, args ...string) (string, string, int) {
+	r.t.Helper()
 	cmd := exec.Command(name, args...)
 	cmd.Dir = r.dir
 	cmd.Env = append(os.Environ(), "GIT_EDITOR=true", "GIT_SEQUENCE_EDITOR=true")
-	var b bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &b, &b
+	var out, errs bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &errs
 	err := cmd.Run()
 	code := cmd.ProcessState.ExitCode()
 	if err != nil && code < 0 {
 		r.t.Fatalf("%s %v: %v", name, args, err)
 	}
-	return b.String(), code
+	return out.String(), errs.String(), code
 }
 
 func (r *repo) git(args ...string) string {
@@ -184,8 +201,11 @@ func (r *repo) decide(title, file, at string, more ...string) string {
 func (r *repo) keep(args []string) string {
 	r.t.Helper()
 	var n noteJSON
-	out := r.needl(args...)
-	if err := json.Unmarshal([]byte(out[strings.Index(out, "{"):]), &n); err != nil {
+	out, errs, code := r.apart(binary, args...)
+	if code != 0 || !strings.HasPrefix(out, "{") {
+		r.t.Fatalf("needl %q: exit code %d: %s%s", args, code, out, errs)
+	}
+	if err := json.Unmarshal([]byte(out), &n); err != nil {
 		r.t.Fatalf("%v in %s", err, out)
 	}
 	r.ids[n.Title] = n.ID
@@ -195,9 +215,9 @@ func (r *repo) keep(args []string) string {
 func (r *repo) notes() []noteJSON {
 	r.t.Helper()
 	var ns []noteJSON
-	out := r.needl("list", "--json")
-	if err := json.Unmarshal([]byte(out), &ns); err != nil {
-		r.t.Fatalf("%v in %s", err, out)
+	out, errs, code := r.apart(binary, "list", "--json")
+	if err := json.Unmarshal([]byte(out), &ns); err != nil || code != 0 {
+		r.t.Fatalf("exit code %d, %v in %s%s", code, err, out, errs)
 	}
 	return ns
 }
@@ -220,7 +240,7 @@ func (r *repo) note(title string) noteJSON {
 // backlog gives what needs an answer, as "title: kinds", sorted, and checks the exit code.
 func (r *repo) backlog() []string {
 	r.t.Helper()
-	out, code := r.run(binary, "backlog", "--json")
+	out, _, code := r.apart(binary, "backlog", "--json")
 	var b struct {
 		Notes      []noteJSON                     `json:"notes"`
 		LeftBehind []struct{ Title, From string } `json:"left_behind"`
@@ -315,6 +335,7 @@ type editor struct {
 	in    io.WriteCloser
 	args  []string
 	mu    sync.Mutex
+	write sync.Mutex
 	next  int
 	ans   map[string]chan rpc
 	diags map[string][]diag
@@ -459,7 +480,7 @@ func (e *editor) listen(r *bufio.Reader) {
 			}
 			json.Unmarshal(m.Params, &p)
 			e.diags[p.URI] = p.Diagnostics
-		case m.Method == "window/logMessage":
+		case m.Method == "window/logMessage" || m.Method == "window/showMessage" || m.Method == "window/showMessageRequest":
 			e.said = append(e.said, string(m.Params))
 		case len(m.ID) > 0:
 			if m.Method == "window/showDocument" {
@@ -471,13 +492,11 @@ func (e *editor) listen(r *bufio.Reader) {
 	}
 }
 
-var sending sync.Mutex
-
 func (e *editor) send(m rpc) {
 	m.JSONRPC = "2.0"
 	b, _ := json.Marshal(m)
-	sending.Lock()
-	defer sending.Unlock()
+	e.write.Lock()
+	defer e.write.Unlock()
 	if e.in != nil {
 		fmt.Fprintf(e.in, "Content-Length: %d\r\n\r\n%s", len(b), b)
 	}

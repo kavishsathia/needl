@@ -1,7 +1,11 @@
 package note
 
 import (
+	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -72,6 +76,7 @@ func (s *Store) Sync(remote string) (*Synced, error) {
 	if last != nil {
 		return nil, last
 	}
+	s.asked(remote)
 	after := s.count(l)
 	for id := range after {
 		if !before[id] {
@@ -82,6 +87,51 @@ func (s *Store) Sync(remote string) (*Synced, error) {
 		}
 	}
 	return res, nil
+}
+
+// needl/asked.json remembers which remotes were asked for notes, with a hash of
+// the address, because a remote without notes leaves no ref behind.
+func (s *Store) askedFile() string { return filepath.Join(s.Repo.Common, "needl", "asked.json") }
+
+func (s *Store) address(remote string) string {
+	url, _ := s.Repo.Run("remote", "get-url", remote)
+	return hash(url)
+}
+
+func (s *Store) whomAsked() map[string]string {
+	all := map[string]string{}
+	if b, err := os.ReadFile(s.askedFile()); err == nil {
+		json.Unmarshal(b, &all)
+	}
+	return all
+}
+
+func (s *Store) asked(remote string) {
+	all := s.whomAsked()
+	if a := s.address(remote); all[remote] != a {
+		all[remote] = a
+		b, _ := json.Marshal(all)
+		WriteFile(s.askedFile(), b)
+	}
+}
+
+// NeverAsked gives a remote that may have notes nobody here knows of: this
+// repository has none, and it was never asked. It doesn't use the network.
+func (s *Store) NeverAsked() string {
+	if s.Repo.Resolve(NotesRef) != "" {
+		return ""
+	}
+	remotes, _ := s.Repo.Lines("remote")
+	if i := slices.Index(remotes, "origin"); i > 0 {
+		remotes[0], remotes[i] = remotes[i], remotes[0]
+	}
+	all := s.whomAsked()
+	for _, r := range remotes {
+		if all[r] != s.address(r) {
+			return r
+		}
+	}
+	return ""
 }
 
 func (s *Store) fetch(remote string) (string, error) {

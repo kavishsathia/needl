@@ -128,6 +128,7 @@ func (c *command) list() error {
 	if err := c.load(); err != nil {
 		return err
 	}
+	defer c.maybeOn()
 	if c.has("elsewhere") {
 		return c.elsewhere()
 	}
@@ -190,6 +191,23 @@ func (c *command) list() error {
 	}
 	c.hints()
 	return nil
+}
+
+// maybeOn says that notes may be on a remote, since git doesn't bring them with a
+// clone. With --json it goes to stderr, so that the output stays JSON.
+func (c *command) maybeOn() {
+	r := c.store.NeverAsked()
+	if r == "" {
+		return
+	}
+	to, name := c.out, ""
+	if c.has("json") {
+		to = c.err
+	}
+	if r != "origin" {
+		name = " " + r
+	}
+	fmt.Fprintf(to, "notes may be on %s: needl sync%s\n", r, name)
 }
 
 // hints says what isn't shown, so that nothing vanishes silently.
@@ -392,6 +410,7 @@ func (c *command) story() error {
 	if err := c.load(); err != nil {
 		return err
 	}
+	defer c.maybeOn()
 	id := ""
 	if len(c.words) > 0 {
 		s, err := c.find(c.words[0])
@@ -416,6 +435,7 @@ func (c *command) backlog() error {
 	if err := c.load(); err != nil {
 		return err
 	}
+	defer c.maybeOn()
 	sts, err := c.under(c.sts)
 	if err != nil {
 		return err

@@ -54,6 +54,7 @@ func start(t *testing.T) *repo {
 }
 
 func TestBranches(t *testing.T) {
+	t.Parallel()
 	r := start(t)
 	r.sees("main", "A")
 
@@ -102,6 +103,7 @@ func TestBranches(t *testing.T) {
 }
 
 func TestDraftAndFastForward(t *testing.T) {
+	t.Parallel()
 	r := start(t)
 	r.git("checkout", "-q", "-b", "feature")
 	r.replace("model.py", "alpha=1.0", "alpha=2.0")
@@ -121,6 +123,7 @@ func TestDraftAndFastForward(t *testing.T) {
 }
 
 func TestUncommittedCodeTakesItsNotesAlong(t *testing.T) {
+	t.Parallel()
 	r := start(t)
 	idea := r.add("small data", "", "")
 	alone := r.add("unrelated idea", "", "")
@@ -146,6 +149,7 @@ func TestUncommittedCodeTakesItsNotesAlong(t *testing.T) {
 }
 
 func TestStash(t *testing.T) {
+	t.Parallel()
 	r := start(t)
 	r.replace("model.py", "alpha=1.0", "alpha=3.0")
 	r.add("B", "model.py", "alpha=3.0")
@@ -189,6 +193,7 @@ func TestStash(t *testing.T) {
 }
 
 func TestPartialCommit(t *testing.T) {
+	t.Parallel()
 	r := start(t)
 	r.replace("model.py", "alpha=1.0", "alpha=3.0")
 	r.add("B", "model.py", "alpha=3.0")
@@ -205,6 +210,7 @@ func TestPartialCommit(t *testing.T) {
 }
 
 func TestAmend(t *testing.T) {
+	t.Parallel()
 	r := start(t)
 	r.replace("model.py", "alpha=1.0", "alpha=3.0")
 	r.add("B", "model.py", "alpha=3.0")
@@ -225,6 +231,7 @@ func TestAmend(t *testing.T) {
 }
 
 func TestRebase(t *testing.T) {
+	t.Parallel()
 	r := start(t)
 	r.git("checkout", "-q", "-b", "feature")
 	r.replace("model.py", "alpha=1.0", "alpha=3.0")
@@ -279,6 +286,7 @@ func TestRebase(t *testing.T) {
 }
 
 func TestDraftDuringRebase(t *testing.T) {
+	t.Parallel()
 	r := start(t)
 	r.git("checkout", "-q", "-b", "feature")
 	r.replace("model.py", "alpha=1.0", "alpha=3.0")
@@ -298,6 +306,7 @@ func TestDraftDuringRebase(t *testing.T) {
 }
 
 func TestCherryPick(t *testing.T) {
+	t.Parallel()
 	r := start(t)
 	r.git("checkout", "-q", "-b", "feature")
 	idea := r.add("small data", "", "")
@@ -331,6 +340,7 @@ func TestCherryPick(t *testing.T) {
 }
 
 func TestLeave(t *testing.T) {
+	t.Parallel()
 	r := start(t)
 	r.git("checkout", "-q", "-b", "feature")
 	r.replace("model.py", "alpha=1.0", "alpha=3.0")
@@ -349,6 +359,7 @@ func TestLeave(t *testing.T) {
 }
 
 func TestSquash(t *testing.T) {
+	t.Parallel()
 	r := start(t)
 	r.git("checkout", "-q", "-b", "feature")
 	idea := r.add("small data", "", "")
@@ -377,6 +388,7 @@ func TestSquash(t *testing.T) {
 }
 
 func TestSquashWithConflict(t *testing.T) {
+	t.Parallel()
 	r := start(t)
 	r.git("checkout", "-q", "-b", "feature")
 	idea := r.add("small data", "", "")
@@ -405,6 +417,7 @@ func TestSquashWithConflict(t *testing.T) {
 }
 
 func TestRevertAndReset(t *testing.T) {
+	t.Parallel()
 	r := start(t)
 	r.replace("model.py", "return m.score(x, test[\"y\"])", "return m.score(x, test[\"y\"], robust=True)")
 	r.add("B", "model.py", "robust=True")
@@ -444,6 +457,7 @@ func (r *repo) needsOnly(step string, want ...string) {
 }
 
 func TestBothSidesRewrote(t *testing.T) {
+	t.Parallel()
 	r := start(t)
 	dec := r.decide("How to fill?", "load.py", "fillna")
 	r.commit("decided")
@@ -486,6 +500,7 @@ func TestBothSidesRewrote(t *testing.T) {
 }
 
 func TestSameRewriteOnBothSides(t *testing.T) {
+	t.Parallel()
 	r := start(t)
 	r.git("checkout", "-q", "-b", "feature")
 	r.replace("load.py", "median()", "mean()")
@@ -499,6 +514,7 @@ func TestSameRewriteOnBothSides(t *testing.T) {
 }
 
 func TestWorktreesAndDetached(t *testing.T) {
+	t.Parallel()
 	r := start(t)
 	other := filepath.Join(t.TempDir(), "wt")
 	r.git("worktree", "add", "-q", "-b", "feature", other)
@@ -540,6 +556,7 @@ func TestWorktreesAndDetached(t *testing.T) {
 }
 
 func TestRenamedAndDeletedBranch(t *testing.T) {
+	t.Parallel()
 	r := start(t)
 	r.git("checkout", "-q", "-b", "feature")
 	r.add("B", "load.py", "df.sample")
@@ -557,6 +574,7 @@ func TestRenamedAndDeletedBranch(t *testing.T) {
 }
 
 func TestLinkBringsADraftIdeaAlong(t *testing.T) {
+	t.Parallel()
 	r := start(t)
 	idea := r.add("an idea from main", "", "")
 	r.git("checkout", "-q", "-b", "feature")
@@ -567,6 +585,7 @@ func TestLinkBringsADraftIdeaAlong(t *testing.T) {
 }
 
 func TestBeforeTheFirstCommit(t *testing.T) {
+	t.Parallel()
 	r := newRepo(t)
 	r.write("load.py", load)
 	r.add("idea", "", "")
@@ -580,6 +599,7 @@ func TestBeforeTheFirstCommit(t *testing.T) {
 }
 
 func TestSync(t *testing.T) {
+	t.Parallel()
 	r := start(t)
 	hub := filepath.Join(t.TempDir(), "hub.git")
 	r.git("init", "-q", "--bare", hub)
@@ -648,7 +668,77 @@ func TestSync(t *testing.T) {
 	s.sees("all of it", "A by o", "R", "O")
 }
 
+// git clone doesn't bring notes. needl says so until a remote was asked.
+func TestNotesMayBeOnARemote(t *testing.T) {
+	t.Parallel()
+	r := start(t)
+	hub := filepath.Join(t.TempDir(), "hub.git")
+	r.git("init", "-q", "--bare", hub)
+	r.git("remote", "add", "origin", hub)
+	r.git("push", "-q", "-u", "origin", "main")
+	clone := func(name string) *repo {
+		c := &repo{t: t, dir: filepath.Join(t.TempDir(), name), ids: map[string]string{}}
+		r.git("clone", "-q", hub, c.dir)
+		return c
+	}
+	reads := [][]string{{"list"}, {"list", "--elsewhere"}, {"backlog"}, {"story"}}
+	hint := func(c *repo, step, want string) {
+		t.Helper()
+		for _, args := range reads {
+			out, code := c.run(binary, args...)
+			if n := strings.Count(out, "notes may be on"); code != 0 || n > 1 || (n == 1) != (want != "") || !strings.Contains(out, want) {
+				t.Errorf("%s: needl %v has exit code %d and says\n%swant %q", step, args, code, out, want)
+			}
+		}
+	}
+	const origin = "notes may be on origin: needl sync\n"
+	hint(r, "notes here, and never synced", "")
+
+	// The remote has none.
+	c := clone("none")
+	hint(c, "a new clone", origin)
+	if out, errs, _ := c.apart(binary, "list", "--json"); out != "[]\n" || errs != origin {
+		t.Errorf("list --json says %q, and on stderr %q", out, errs)
+	}
+	e := c.open("load.py")
+	c.sees("nothing in the editor", []string{}...)
+	if ls := e.lenses("load.py"); len(ls) > 0 || len(e.squiggles()) > 0 || len(e.shown) > 0 || len(e.said) > 0 {
+		t.Errorf("the editor nags: %v %v %v %q", ls, e.squiggles(), e.shown, e.said)
+	}
+	c.git("remote", "rename", "origin", "lab")
+	hint(c, "another name", "notes may be on lab: needl sync lab\n")
+	c.git("remote", "rename", "lab", "origin")
+	if out := c.needl("sync"); !strings.Contains(out, "already in step") {
+		t.Errorf("sync says %s", out)
+	}
+	hint(c, "asked, and there was nothing", "")
+	other := filepath.Join(t.TempDir(), "other")
+	c.git("worktree", "add", "-q", "-b", "other", other)
+	hint(&repo{t: t, dir: other}, "asked from another worktree", "")
+	c.git("remote", "set-url", "origin", hub+"/")
+	hint(c, "the remote is somewhere else now", origin)
+
+	// The remote has some.
+	r.needl("sync")
+	c = clone("some")
+	hint(c, "a new clone", origin)
+	c.git("remote", "set-url", "origin", hub+"-gone")
+	if _, code := c.run(binary, "sync"); code != 2 {
+		t.Errorf("sync with a remote that is gone has exit code %d", code)
+	}
+	hint(c, "a sync that failed", origin)
+	c.git("remote", "set-url", "origin", hub)
+	c.needl("sync")
+	hint(c, "they are here", "")
+	c.sees("they are here", "A")
+
+	// No remote, nothing to say.
+	n := newRepo(t)
+	hint(n, "no remote", "")
+}
+
 func TestSyncAtTheSameTime(t *testing.T) {
+	t.Parallel()
 	r := start(t)
 	hub := filepath.Join(t.TempDir(), "hub.git")
 	r.git("init", "-q", "--bare", hub)
@@ -683,6 +773,7 @@ func TestSyncAtTheSameTime(t *testing.T) {
 }
 
 func TestManyWritersAtOnce(t *testing.T) {
+	t.Parallel()
 	r := start(t)
 	var wg sync.WaitGroup
 	want := []string{"A"}
@@ -712,6 +803,7 @@ func TestManyWritersAtOnce(t *testing.T) {
 }
 
 func TestSubfolderAndOddNames(t *testing.T) {
+	t.Parallel()
 	r := start(t)
 	name := "sub dir/träin (1).py"
 	r.write(name, "def go():\n    return run(steps=100)\n")

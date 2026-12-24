@@ -244,7 +244,9 @@ documents again; if it keeps crashing, needl goes on alone.
 Nothing is written to the working tree. Inside the git directory: the two refs, the
 pages, `needl/cache.json`, which remembers which commits left behind were already
 compared, and `needl/reach.json`, which remembers which commits with notes a branch
-reaches. All of these can be deleted at any time.
+reaches. `needl/asked.json` remembers which remotes `needl sync` has asked, so that
+needl can say "notes may be on origin" in a new clone and stop once it knows. All of
+these can be deleted at any time.
 
 ## Speed
 

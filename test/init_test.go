@@ -9,6 +9,7 @@ import (
 )
 
 func TestInit(t *testing.T) {
+	t.Parallel()
 	r := start(t)
 	hub := filepath.Join(t.TempDir(), "hub.git")
 	r.git("init", "-q", "--bare", hub)
@@ -34,7 +35,6 @@ func TestInit(t *testing.T) {
 	r.git("fetch", "-q") // there is nothing yet, and that is fine
 
 	// The hook settles by itself, and the old hook still runs.
-	os.Setenv("PATH", filepath.Dir(binary)+string(os.PathListSeparator)+os.Getenv("PATH"))
 	r.add("B", "load.py", "df.sample")
 	r.commit("with a hook")
 	if n := r.git("notes", "--ref", "needl", "show", "HEAD"); !strings.Contains(n, `"title":"B"`) {
@@ -66,6 +66,7 @@ func TestInit(t *testing.T) {
 }
 
 func TestWhatIsRefused(t *testing.T) {
+	t.Parallel()
 	r := start(t)
 	add := func(why string) []string {
 		return []string{"add", "load.py", "--at", "fillna", "--title", "Median", "--why", why}
@@ -99,6 +100,7 @@ func TestWhatIsRefused(t *testing.T) {
 
 // Claude Code doesn't read AGENTS.md if there is a CLAUDE.md that doesn't import it.
 func TestInitReachesEveryAgent(t *testing.T) {
+	t.Parallel()
 	for _, x := range []struct {
 		have map[string]string
 		want []string

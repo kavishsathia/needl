@@ -3,6 +3,7 @@ package test
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -82,6 +83,8 @@ func TestWhatIsRefused(t *testing.T) {
 	r.refuses("outside", "add", "/etc/passwd:1", "--title", "x", "--why", reason)
 	r.refuses("which lines", "add", "load.py", "--title", "x", "--why", reason)
 	r.refuses("--instead is missing", "decide", "load.py:9", "--question", "q?", "--chose", "a: it is what the field uses")
+	r.refuses("needs a name and a reason", "decide", "load.py:9", "--question", "q?", "--chose", "Use readings from 00:00 to 18:00 since later ones come too late", "--instead", "b: it is slower by far")
+	r.refuses("long for a name", "decide", "load.py:9", "--question", "q?", "--chose", "Use the mean of all readings of the same station on the same day because this is what gardeners look at: yes it is", "--instead", "b: it is slower by far")
 	r.refuses("doesn't say why", "decide", "load.py:9", "--question", "q?", "--chose", "a: better", "--instead", "b: it is slower by far")
 	r.refuses("no --wyh", "add", "load.py:9", "--wyh", "x")
 	r.refuses("no command", "ad")
@@ -92,4 +95,35 @@ func TestWhatIsRefused(t *testing.T) {
 
 	n := &repo{t: t, dir: t.TempDir()}
 	n.refuses("git init", "list")
+}
+
+// Claude Code doesn't read AGENTS.md if there is a CLAUDE.md that doesn't import it.
+func TestInitReachesEveryAgent(t *testing.T) {
+	for _, x := range []struct {
+		have map[string]string
+		want []string
+	}{
+		{nil, []string{"AGENTS.md"}},
+		{map[string]string{"AGENTS.md": "a\n"}, []string{"AGENTS.md"}},
+		{map[string]string{"CLAUDE.md": "c\n"}, []string{"CLAUDE.md"}},
+		{map[string]string{"AGENTS.md": "a\n", "CLAUDE.md": "c\n"}, []string{"AGENTS.md", "CLAUDE.md"}},
+		{map[string]string{"AGENTS.md": "a\n", ".claude/CLAUDE.md": "c\n"}, []string{"AGENTS.md", ".claude/CLAUDE.md"}},
+		{map[string]string{"AGENTS.md": "a\n", "CLAUDE.md": "@AGENTS.md\n"}, []string{"AGENTS.md"}},
+	} {
+		r := newRepo(t)
+		for name, text := range x.have {
+			r.write(name, text)
+		}
+		r.needl("init", "--agent-file")
+		r.needl("init", "--agent-file")
+		for _, name := range []string{"AGENTS.md", "CLAUDE.md", ".claude/CLAUDE.md"} {
+			want := 0
+			if slices.Contains(x.want, name) {
+				want = 1
+			}
+			if n := strings.Count(r.read(name), "<!-- needl -->"); n != want {
+				t.Errorf("with %q, %s has the paragraph %d times, want %d", x.have, name, n, want)
+			}
+		}
+	}
 }

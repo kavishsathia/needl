@@ -112,6 +112,7 @@ the code to follow it, then
 Don't confirm to make the list empty: a wrong note that says "confirmed" is worse
 than none.
 
-Then commit. Notes go with the commit, and to the branches that have it. After a
-push, `needl sync` shares them. If notes were left behind on another branch,
-`needl list` and `needl backlog` say so and give the command.
+Then commit. Notes go with the commit, and to the branches that have it; what you
+write after it waits for the next one. After a push, `needl sync` shares them. If
+notes were left behind on another branch, `needl list` and `needl backlog` say so and
+give the command.

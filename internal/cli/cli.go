@@ -117,6 +117,7 @@ Replaces what you give and keeps the rest. It also counts as confirmed for the c
   --assumes, --rests-on   replace all of them; give each one again. "" for none
   --question, --chose, --instead   for a decision. Alternatives that you don't name stay as they are
   --because      for a decision: why the current choice is right
+  --researcher   the researcher told you this; it is recorded as theirs
   --take 1|2     if two branches wrote two versions: start from this one
 `,
 	"retire": `needl retire ID --because "..."

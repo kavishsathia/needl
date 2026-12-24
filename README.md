@@ -61,7 +61,7 @@ end-of-turn hook run `needl backlog`, which fails while there are any. In Claude
 for example, in `.claude/settings.json`:
 
 ```json
-{"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "needl backlog >&2 || exit 2"}]}]}}
+{"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "needl backlog >&2; [ $? -ne 1 ] || exit 2"}]}]}}
 ```
 
 ## In your editor

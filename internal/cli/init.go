@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -31,7 +32,7 @@ type step struct {
 }
 
 func (c *command) init() error {
-	steps := []step{c.agentFile(), c.hook()}
+	steps := append(c.agentFiles(), c.hook())
 	steps = append(steps, c.settings()...)
 	some := c.has("agent-file") || c.has("hook") || c.has("git")
 	todo := 0
@@ -55,15 +56,33 @@ func (c *command) init() error {
 	return nil
 }
 
-func (c *command) agentFile() step {
+// Claude Code reads AGENTS.md only if there is no CLAUDE.md, or if that imports it.
+var imports = regexp.MustCompile(`@\S*AGENTS\.md`)
+
+// agentFiles are the files that need the paragraph so that every agent sees it once.
+func (c *command) agentFiles() []step {
 	root := c.store.Repo.Root
-	name := "AGENTS.md"
-	_, errA := os.Stat(filepath.Join(root, "AGENTS.md"))
-	claude, errC := os.ReadFile(filepath.Join(root, "CLAUDE.md"))
-	if errA != nil && errC == nil && !strings.Contains(string(claude), "AGENTS.md") {
-		name = "CLAUDE.md"
+	agents, errA := os.Stat(filepath.Join(root, "AGENTS.md"))
+	var res []step
+	for _, name := range []string{"CLAUDE.md", ".claude/CLAUDE.md"} {
+		file := filepath.Join(root, filepath.FromSlash(name))
+		text, err := os.ReadFile(file)
+		if err != nil {
+			continue
+		}
+		if i, err := os.Stat(file); errA == nil && (imports.Match(text) || err == nil && os.SameFile(i, agents)) {
+			continue
+		}
+		res = append(res, paragraph(file, name))
+		break
 	}
-	file := filepath.Join(root, name)
+	if errA == nil || len(res) == 0 {
+		res = append(res, paragraph(filepath.Join(root, "AGENTS.md"), "AGENTS.md"))
+	}
+	return res
+}
+
+func paragraph(file, name string) step {
 	old, err := os.ReadFile(file)
 	verb := "add a paragraph about needl to " + name
 	if err != nil {

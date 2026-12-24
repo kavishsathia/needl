@@ -124,11 +124,16 @@ func (c *command) options(d *note.Decision, code []string) error {
 	put := func(flag, v string) (string, error) {
 		name, why, ok := strings.Cut(v, ": ")
 		if !ok {
-			name, why, ok = strings.Cut(v, ":")
+			if name, why, ok = strings.Cut(v, ":"); strings.HasSuffix(name, "00") {
+				ok = false // it is a time: "readings from 00:00 on"
+			}
 		}
 		name, why = strings.TrimSpace(name), strings.TrimSpace(why)
 		if !ok || name == "" || strings.Contains(name, "\n") {
 			return "", fmt.Errorf("--%s needs a name and a reason with a colon between them: --%s \"median: a few very old patients pull the mean up\"", flag, flag)
+		}
+		if len([]rune(name)) > 80 {
+			return "", fmt.Errorf("--%s: %q is long for a name. The researcher picks an alternative by its name, so give it a few words and put the rest after the colon", flag, name)
 		}
 		if len(words(why)) < 3 {
 			return "", fmt.Errorf("--%s %q doesn't say why. The researcher should be able to judge the choice from the reasons alone", flag, v)
@@ -355,7 +360,7 @@ func (c *command) rewrite() error {
 			for i := range d.Options {
 				for _, was := range o.Options {
 					if was.Name == o.Choice && d.Options[i] == was {
-						d.Options[i].Because = "chosen at first, because " + was.Because
+						d.Options[i].Because = "chosen at first: " + was.Because
 					}
 				}
 			}
@@ -533,7 +538,7 @@ func (c *command) sync() error {
 		c.printf("%d new from %s, %d sent\n", res.Got, remote, res.Sent)
 	}
 	if res.Drafts > 0 {
-		c.printf("%d %s until the code is committed\n", res.Drafts, some(res.Drafts, "draft stays here", "drafts stay here"))
+		c.printf("%d %s until your next commit\n", res.Drafts, some(res.Drafts, "draft stays here", "drafts stay here"))
 	}
 	return nil
 }

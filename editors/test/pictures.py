@@ -17,14 +17,14 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 OUT = REPO / "docs" / "pictures"
 STUDY = Path(tempfile.gettempdir(), "stay")
-AGE = 'r["age"] = float'
+AGE = "middle = "
 METRIC = "errors.append(mean("
 GOAL = "A linear model is enough"
 
 
 def nvim(e):
     e.open("data.py")
-    e.wait(lambda: e.titles(["Missing ages"]))
+    e.wait(lambda: e.titles(["Ages that are missing"]))
     e.term.pump(2)
     e.term.keys(":%s/median/mean/", "Enter", ":noh", "Enter")
     e.wait(e.squiggles)
@@ -37,7 +37,7 @@ def nvim(e):
 
 def vscode(e):
     e.open("data.py")
-    e.wait(lambda: e.titles(["Missing ages"]))
+    e.wait(lambda: e.titles(["Ages that are missing"]))
     time.sleep(3)
     e.key("Control+b")  # without the list of files
     e.window.mouse.move(500, 400)

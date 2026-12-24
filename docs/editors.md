@@ -80,7 +80,7 @@ vim.lsp.codelens.enable()
 `Ctrl-w d` shows the text of a squiggle. Neovim reads files again after you
 switched branches when you come back to its window; `:checktime` does it right away.
 
-![The median became a mean two lines above, and the note says so](pictures/neovim.png)
+![The median became a mean, and the note says so](pictures/neovim.png)
 
 ## Helix
 

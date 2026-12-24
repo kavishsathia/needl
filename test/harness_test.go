@@ -660,3 +660,5 @@ func (e *editor) lineOf(f, text string) int {
 	}
 	return strings.Count(e.docs[f][:i], "\n")
 }
+
+func jsonInto(b json.RawMessage, v any) error { return json.Unmarshal(b, v) }

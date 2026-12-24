@@ -135,12 +135,17 @@ func (s *server) actions(d *doc, r span, only []string, diags []json.RawMessage)
 		return res
 	}
 	spots := s.at(d, r.Start.Line, r.End.Line)
+	// Not every client gives back the data of a diagnostic, but all of them
+	// keep its text.
 	about := map[string][]json.RawMessage{}
 	for _, raw := range diags {
-		var g diagnostic
-		if json.Unmarshal(raw, &g) == nil && g.Source == "needl" {
-			if id, ok := g.Data["id"].(string); ok {
-				about[id] = append(about[id], raw)
+		var g struct{ Source, Message string }
+		if json.Unmarshal(raw, &g) != nil || g.Source != "needl" {
+			continue
+		}
+		for _, sp := range spots {
+			if strings.HasPrefix(g.Message, "“"+sp.Note.Text.Title+"”") {
+				about[sp.ID] = append(about[sp.ID], raw)
 			}
 		}
 	}

@@ -379,8 +379,9 @@ func (s *server) own(m *message, p *docParams, d *doc) bool {
 	return true
 }
 
-// fresh makes sure that an answer is about the text as it is now.
+// fresh makes sure that an answer is about the text and the notes as they are now.
 func (s *server) fresh() {
+	s.look()
 	if s.typing == nil {
 		return
 	}

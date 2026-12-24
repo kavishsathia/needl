@@ -122,10 +122,10 @@ func (s *Store) follow(h Head, reach map[string]bool, f *files) (behind []Behind
 	add := map[string][]*Event{}
 	var found []Behind
 	if len(fresh) > 0 {
-		found = append(found, s.compare(l, h, fresh, "", reach, have, f, add)...)
+		found = append(found, s.compare(l, h, fresh, "", have, f, add)...)
 	}
 	if len(old) > 0 && grown {
-		found = append(found, s.compare(l, h, old, mem.Tip, reach, have, f, add)...)
+		found = append(found, s.compare(l, h, old, mem.Tip, have, f, add)...)
 	}
 	for _, b := range mem.Behind {
 		if len(old) > 0 && slices.Contains(old, b.Commit) && !slices.Contains(found, b) {
@@ -143,6 +143,9 @@ func (s *Store) follow(h Head, reach map[string]bool, f *files) (behind []Behind
 	}
 	if err := s.attach(add); err != nil {
 		return nil, missing, err
+	}
+	for c := range add {
+		reach[c] = true
 	}
 	// What was copied isn't behind any more.
 	found = slices.DeleteFunc(found, func(b Behind) bool {
@@ -276,7 +279,7 @@ func (c *change) paths() []string {
 // compare looks for the replacements of commits among those reachable from HEAD
 // but not from since. It puts their events into add, and returns notes whose
 // code is here although no commit fits.
-func (s *Store) compare(l *log, h Head, left []string, since string, reach, have map[string]bool, f *files, add map[string][]*Event) []Behind {
+func (s *Store) compare(l *log, h Head, left []string, since string, have map[string]bool, f *files, add map[string][]*Event) []Behind {
 	copyTo := func(from, to string) {
 		add[to] = append(add[to], l.commits[from]...)
 	}
@@ -316,12 +319,12 @@ func (s *Store) compare(l *log, h Head, left []string, since string, reach, have
 		to := c
 		for range len(replaced) {
 			n, ok := replaced[to]
-			if !ok || reach[to] {
+			if !ok || to != c && s.isAncestor(to, h.Commit) {
 				break
 			}
 			to = n
 		}
-		if to != c && reach[to] {
+		if to != c && s.isAncestor(to, h.Commit) {
 			copyTo(c, to)
 			delete(open, c)
 		}
@@ -573,19 +576,98 @@ func (s *Store) uncertain(l *log, h Head, open []string, g *graph, have map[stri
 	return res
 }
 
-func (s *Store) reachable(h Head) (map[string]bool, error) {
+func setOf(l []string) map[string]bool {
+	m := make(map[string]bool, len(l))
+	for _, x := range l {
+		m[x] = true
+	}
+	return m
+}
+
+// known is what needl/reach.json remembers about a branch: which commits with
+// notes its tip can reach. Walking all of history takes git a while.
+type known struct {
+	Tip string   `json:"tip"`
+	In  []string `json:"in"`
+	Out []string `json:"out"`
+}
+
+// reachable gives the commits with notes that a commit can reach. If name isn't
+// empty, the answer is remembered under it.
+func (s *Store) reachable(l *log, commit, name string) (map[string]bool, error) {
 	res := map[string]bool{}
-	if h.Commit == "" {
+	if commit == "" || len(l.commits) == 0 {
 		return res, nil
 	}
-	out, err := s.Repo.Pipe(nil, "rev-list", h.Commit)
-	if err != nil {
-		return nil, fmt.Errorf("reading the history: %w", err)
+	file := filepath.Join(s.Repo.Common, "needl", "reach.json")
+	all := map[string]known{}
+	if b, err := os.ReadFile(file); err == nil {
+		json.Unmarshal(b, &all)
 	}
-	for _, c := range strings.Split(string(out), "\n") {
-		if c != "" {
-			res[c] = true
+	if _, err := os.Stat(filepath.Join(s.Repo.Common, "shallow")); err == nil {
+		clear(all) // more history may come in below the tip
+		name = ""
+	}
+	k := all[name]
+	for _, o := range all {
+		if o.Tip == commit {
+			k = o
 		}
+	}
+	walk := true
+	if k.Tip != "" && s.isAncestor(k.Tip, commit) {
+		in, out := setOf(k.In), setOf(k.Out)
+		if k.Tip != commit {
+			since, err := s.Repo.Lines("rev-list", k.Tip+".."+commit)
+			if err != nil {
+				return nil, fmt.Errorf("reading the history: %w", err)
+			}
+			for _, c := range since {
+				in[c] = true
+			}
+		}
+		var fresh []string // notes that weren't there last time, perhaps on old commits
+		for c := range l.commits {
+			switch {
+			case in[c]:
+				res[c] = true
+			case !out[c]:
+				fresh = append(fresh, c)
+			}
+		}
+		if walk = len(fresh) > 5; !walk {
+			for _, c := range fresh {
+				if s.isAncestor(c, commit) {
+					res[c] = true
+				}
+			}
+		}
+	}
+	if walk {
+		out, err := s.Repo.Pipe(nil, "rev-list", commit)
+		if err != nil {
+			return nil, fmt.Errorf("reading the history: %w", err)
+		}
+		for _, c := range strings.Split(string(out), "\n") {
+			if l.commits[c] != nil {
+				res[c] = true
+			}
+		}
+	}
+	n := known{Tip: commit, In: keys(res)}
+	for c := range l.commits {
+		if !res[c] {
+			n.Out = append(n.Out, c)
+		}
+	}
+	slices.Sort(n.Out)
+	if old := all[name]; name != "" && (old.Tip != commit || len(old.In)+len(old.Out) != len(l.commits)) {
+		if len(all) > 40 {
+			clear(all)
+		}
+		all[name] = n
+		b, _ := json.Marshal(all)
+		WriteFile(file, b)
 	}
 	return res, nil
 }

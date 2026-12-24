@@ -244,7 +244,7 @@ func (b *Book) Bring(what string, all bool) (*Brought, error) {
 			}
 		}
 		if tip := s.Repo.Resolve(what + "^{commit}"); tip != "" {
-			there, err := s.reachable(Head{Commit: tip})
+			there, err := s.reachable(l, tip, "")
 			if err != nil {
 				return nil, err
 			}

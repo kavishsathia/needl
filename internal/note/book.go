@@ -64,7 +64,11 @@ func (s *Store) Load() (*Book, error) {
 	if err := s.settle(h, f); err != nil {
 		return nil, err
 	}
-	reach, err := s.reachable(h)
+	l, err := s.read()
+	if err != nil {
+		return nil, err
+	}
+	reach, err := s.reachable(l, h.Commit, h.key())
 	if err != nil {
 		return nil, err
 	}
@@ -76,8 +80,7 @@ func (s *Store) Load() (*Book, error) {
 		out, _ := s.Repo.Run("rev-parse", "--is-shallow-repository")
 		b.Shallow = out == "true"
 	}
-	l, err := s.read()
-	if err != nil {
+	if l, err = s.read(); err != nil {
 		return nil, err
 	}
 	byNote := map[string][]*Event{}

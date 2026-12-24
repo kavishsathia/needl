@@ -155,7 +155,10 @@ func (c *command) list() error {
 		if s.Note.Text.Decision != nil {
 			kind = "  [" + s.Choice + "]"
 		}
-		c.printf("  %-9s %s  %s%s%s\n", place, s.ID, s.Note.Text.Title, kind, state(s))
+		if place != "" {
+			place = fmt.Sprintf("%-9s ", place)
+		}
+		c.printf("  %s%s  %s%s%s\n", place, s.ID, s.Note.Text.Title, kind, state(s))
 	}
 	byPath := map[string][]*note.Status{}
 	var paths []string

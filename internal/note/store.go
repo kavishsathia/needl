@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/kavishsathia/needl/internal/git"
@@ -136,8 +137,22 @@ func (s *Store) readNotes(l *log) error {
 	if err != nil {
 		return err
 	}
-	for oid, b := range objs {
-		s.blobs[oid] = parseEvents(b)
+	// Reading the JSON is most of the work when there are thousands of notes.
+	parsed := make([][]*Event, len(need))
+	var wg sync.WaitGroup
+	const workers = 4
+	for w := range workers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := w; i < len(need); i += workers {
+				parsed[i] = parseEvents(objs[need[i]])
+			}
+		}()
+	}
+	wg.Wait()
+	for i, oid := range need {
+		s.blobs[oid] = parsed[i]
 	}
 	for oid, commits := range at {
 		for _, c := range commits {

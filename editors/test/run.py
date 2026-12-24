@@ -90,7 +90,7 @@ class Checks:
         for part in ("a few very old patients", "loses a fifth", s.RANDOM):
             self.ok(f"the note shows {part!r}", part in " ".join(note.split()))
         if e.name == "Neovim":
-            e.follow(MIDDLE, f"Rests on: {s.RANDOM}")
+            e.follow(MIDDLE, f"Go to what it rests on: “{s.RANDOM}”")
         else:
             e.follow(MIDDLE, s.RANDOM)
         page = " ".join((e.wait(e.page) or "").split())
@@ -140,7 +140,7 @@ class Checks:
         e.wait(lambda: any(sev == "warning" for sev, _ in e.squiggles()))
         self.ok("the idea was rewritten: the code that rests on it is stale", any(
             sev == "warning" and "middle" in text for sev, text in e.squiggles()))
-        e.choose(MIDDLE, "Look at this again")
+        e.choose(MIDDLE, "Ask the agent")
         text = study.backlog()
         self.ok("look at this again: the agent's backlog says so", s.FILL in text and "again" in text)
         study.needl("confirm", study.ids[s.FILL])
@@ -157,7 +157,7 @@ class Checks:
         e.open("load.py")
         e.git_changed()
         self.titles("on main", s.FILL)
-        e.choose(MIDDLE, "Pick: mean")
+        e.choose(MIDDLE, "Choose “mean”")
         e.wait(lambda: any(sev == "warning" for sev, _ in e.squiggles()))
         self.ok("picked the mean: the code is squiggled", any(sev == "warning" and "middle" in t for sev, t in e.squiggles()))
         text = study.backlog()

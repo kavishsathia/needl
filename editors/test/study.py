@@ -69,6 +69,8 @@ class Study:
         self.clock = 0
         self.ids = {}
         self.git("init", "-q", "-b", "main")
+        self.git("config", "user.name", "Ada")
+        self.git("config", "user.email", "ada@example.org")
         self.write("load.py", LOAD)
         self.write("score.py", SCORE)
         self.write("visits.csv", "patient,age,score\n1,34,0.6\n1,34,0.7\n2,,0.4\n3,91,0.9\n")
@@ -98,7 +100,7 @@ class Study:
             raise AssertionError(f"needl {' '.join(args)}\n{done.stdout}{done.stderr}")
         if note:
             found = json.loads(self.needl("list", "--json"))
-            self.ids.update({n["title"]: n["id"] for n in found["notes"]})
+            self.ids.update({n["title"]: n["id"] for n in found})
         return done.stdout
 
     def idea(self, title, why):
@@ -114,7 +116,7 @@ class Study:
         self.clock += 60
         when = f"{1767600000 + self.clock} +0800"
         name, mail = "Ada", "ada@example.org"
-        return dict(os.environ, GIT_AUTHOR_NAME=name, GIT_AUTHOR_EMAIL=mail, GIT_COMMITTER_NAME=name,
+        return dict(os.environ, NEEDL_AGENT="claude", GIT_AUTHOR_NAME=name, GIT_AUTHOR_EMAIL=mail, GIT_COMMITTER_NAME=name,
                     GIT_COMMITTER_EMAIL=mail, GIT_AUTHOR_DATE=when, GIT_COMMITTER_DATE=when,
                     GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_SYSTEM=os.devnull)
 

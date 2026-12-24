@@ -61,7 +61,7 @@ vim.lsp.enable('pylsp')
     def at(self):
         status = self.term.text().split("\n")[self.term.rows - 2]
         line = self.term.screen.display[self.term.screen.cursor.y]
-        return status.split()[0], line[2:].strip()
+        return Path(status.split()[0]).name, re.sub(r"^[EWIH ] ", "", line).strip()
 
     # --- moving ---
 
@@ -77,10 +77,10 @@ vim.lsp.enable('pylsp')
     def read(self, text):
         """Put the cursor on a line and press K."""
         self.go(text)
-        before = self.term.text()
-        self.term.keys("K")
-        self.wait(lambda: self.term.text() != before, 5)
-        self.term.pump(0.5)
+        for _ in range(3):  # the servers may still be starting
+            self.term.keys("K")
+            if self.wait(lambda: re.search(r"\((agent|researcher)\)", self.term.text()), 3):
+                break
         shown = self.term.text()
         self.term.keys("l", "h")  # moving closes it
         return shown

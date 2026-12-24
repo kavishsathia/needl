@@ -65,6 +65,9 @@ type onDisk struct {
 
 // openPath finds the repository of a file and its path in there.
 func (s *server) openPath(p string) (*workspace, string) {
+	// For servers that want notebooks on disk, such as pylsp, JupyterLab opens a
+	// copy: ROOT/.virtual_documents/PATH.
+	p = strings.Replace(p, filepath.FromSlash("/.virtual_documents/"), string(filepath.Separator), 1)
 	dir := filepath.Dir(p)
 	real, err := filepath.EvalSymlinks(dir)
 	if err != nil {

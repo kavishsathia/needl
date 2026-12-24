@@ -210,6 +210,7 @@ func (p *Pages) Story(id string) string {
 	var b strings.Builder
 	var roots []string
 	near := map[string]bool{} // written in full
+	top := false
 	if id == "" {
 		b.WriteString("# The story of this code\n\n")
 		for _, n := range p.Book.Order {
@@ -248,10 +249,14 @@ func (p *Pages) Story(id string) string {
 			}
 		}
 		down(id)
-		fmt.Fprintf(&b, "# %s\n\n", Title(p.By[id].Note.Text.Title))
-		if len(near) > 1 {
+		if top = len(roots) == 1 && roots[0] == id; !top {
+			fmt.Fprintf(&b, "# %s\n\n", Title(p.By[id].Note.Text.Title))
 			b.WriteString("The story this note is part of, from the idea down to the code.\n\n")
 		}
+	}
+	first := 2 // a story that starts with this note needs no other heading
+	if top {
+		first = 1
 	}
 	done := map[string]bool{}
 	var write func(x string, depth int)
@@ -265,10 +270,10 @@ func (p *Pages) Story(id string) string {
 			fmt.Fprintf(&b, "%s- %s\n\n", "", p.ref(x))
 		} else {
 			mark := ""
-			if x == id && len(near) > 1 {
+			if x == id && !top {
 				mark = " (this note)"
 			}
-			fmt.Fprintf(&b, "%s %s%s\n\n", strings.Repeat("#", min(depth+2, 6)), Title(s.Note.Text.Title), mark)
+			fmt.Fprintf(&b, "%s %s%s\n\n", strings.Repeat("#", min(depth+first, 6)), Title(s.Note.Text.Title), mark)
 			if !s.Idea() {
 				if u := p.address(s); u != "" {
 					fmt.Fprintf(&b, "[%s](%s)\n\n", s.Where(), u)

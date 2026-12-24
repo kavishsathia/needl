@@ -154,7 +154,7 @@ language's own server.
 | `textDocument/hover` | the notes on that line, as markdown |
 | `textDocument/codeLens` | the title above the first line of each note, what was chosen, and its state if it isn't fine: `Median for missing ages → median (code changed)`. Clicking runs `needl.page` |
 | `textDocument/publishDiagnostics` | the states above. `source` is `needl`, `code` is the state, `data` is `{"id": ...}`. If the client has no code lens, also a quiet hint `Why: TITLE` for every note |
-| `textDocument/codeAction` | kind `quickfix`, each with a `command`. In this order: `Rests on: TITLE`, `Used by: TITLE (place)`, `Pick: NAME (why it was turned down)`, `Still holds`, `Look at this again`, `Read the whole story` |
+| `textDocument/codeAction` | kind `quickfix`, each with a `command`. In this order: `Still holds` if it is stale, `Rests on: TITLE`, `Used by: TITLE (place)`, `Pick: NAME (why it was turned down)`, `Look at this again`, `Read the whole story` |
 | `workspace/executeCommand` | the commands below |
 | `textDocument/definition`, `documentLink` | only in needl's own pages (see below), where they jump to the code |
 

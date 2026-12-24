@@ -115,7 +115,9 @@ func (d *Disk) Holding(lines []string) map[string][]string {
 	for _, l := range lines {
 		want[l] = true
 	}
-	out, _ := d.Repo.Pipe([]byte(strings.Join(lines, "\n")+"\n"), "grep", "-z", "-I", "-F", "--untracked", "--full-name", "--no-color", "-f", "-")
+	out, _ := d.Repo.Pipe([]byte(strings.Join(lines, "\n")+"\n"), "grep", "-z", "-I", "-F", "--untracked", "--full-name", "--no-color", "-f", "-",
+		// Copies that JupyterLab makes of notebooks.
+		"--", ":/", ":(top,exclude,glob)**/.virtual_documents/**", ":(top,exclude,glob)**/.ipynb_checkpoints/**")
 	// "path NUL line newline", again and again
 	for rest := string(out); rest != ""; {
 		p, after, ok := strings.Cut(rest, "\x00")

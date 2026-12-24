@@ -65,6 +65,9 @@ func TestNotebookOnDisk(t *testing.T) {
 		return c
 	}, "A: nearby")
 	set("the line", func(c []cell) []cell { c[2].src = strings.Replace(c[2].src, "600", "60", 1); return c }, "A: changed")
+	// JupyterLab leaves copies around. The code isn't alive in them.
+	r.write(".ipynb_checkpoints/bench-checkpoint.ipynb", notebook(bench()))
+	r.write(".virtual_documents/bench.ipynb", bench()[2].src)
 	set("the cell is deleted", func(c []cell) []cell { return append(c[:2], c[3]) }, "A: gone")
 	r.refuses("cells 1 to 3", "add", "bench.ipynb#9", "--title", "x", "--why", reason)
 	r.refuses("inside a cell", "add", "bench.ipynb:3", "--title", "x", "--why", reason)
@@ -102,17 +105,17 @@ func TestNotebookInEditors(t *testing.T) {
 		return r.editor.diags[uri]
 	}
 
-	t.Run("JupyterLab", func(t *testing.T) { // one text, without the markdown cell
+	jupyter := func(t *testing.T, name string) { // one text, without the markdown cell
 		r := setup(t)
 		e := r.openWith([]string{"--links", "hash"})
-		uri := e.uri("bench.ipynb")
+		uri := e.uri(name)
 		text := "\n\n\nget_ipython().run_line_magic(\"matplotlib\", \" inline\")\nimport pandas as pd\nruns = pd.read_csv(\"runs.csv\")\n\n\nok = runs[runs.seconds < 600]\nmean = ok.score.mean()\nprint(mean)\n\n\nok.score.hist(bins=40)\n"
 		open(r, uri, text)
 		ls := lenses(r, uri)
 		if len(ls) != 2 || ls[0].Range.Start.Line != 8 || ls[1].Range.Start.Line != 13 {
 			t.Errorf("lenses %+v", ls)
 		}
-		if h := e.hover("bench.ipynb", 13); !strings.Contains(h, "](#needl.follow:"+r.ids["A"]+")") {
+		if h := e.hover(name, 13); !strings.Contains(h, "](#needl.follow:"+r.ids["A"]+")") {
 			t.Errorf("the hover has other links:\n%s", h)
 		}
 		if ds := diags(r, uri); len(ds) != 0 {
@@ -133,7 +136,10 @@ func TestNotebookInEditors(t *testing.T) {
 		if !e.until(func() bool { ds := diags(r, uri); return len(ds) == 1 && ds[0].Code == "changed" }) {
 			t.Errorf("another line in the cell: %+v", diags(r, uri))
 		}
-	})
+	}
+	t.Run("JupyterLab", func(t *testing.T) { jupyter(t, "bench.ipynb") })
+	// How it opens a notebook for a server that wants files on disk, like pylsp.
+	t.Run("JupyterLabCopy", func(t *testing.T) { jupyter(t, ".virtual_documents/bench.ipynb") })
 	t.Run("VSCode", func(t *testing.T) { // each cell on its own
 		r := setup(t)
 		e := r.openWith([]string{"--links", "command"})

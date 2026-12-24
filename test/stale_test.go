@@ -283,10 +283,13 @@ func TestFlow(t *testing.T) {
 		t.Fatal(err)
 	}
 	md := string(b)
-	for _, want := range []string{"# random", "## random (this note)", "### How to fill?", "#### score", "](../../../load.py#L9)", "](../../../model.py#L13)", "m.score(x, test"} {
+	for _, want := range []string{"# random\n", "\n## How to fill?\n", "\n### score\n", "](../../../load.py#L9)", "](../../../model.py#L13)", "m.score(x, test"} {
 		if !strings.Contains(md, want) {
 			t.Errorf("no %q in the page:\n%s", want, md)
 		}
+	}
+	if strings.Count(md, "# random") != 1 {
+		t.Errorf("its title is there twice:\n%s", md)
 	}
 	// In the page, "go to definition" follows the link on the line.
 	rel, _ := filepath.Rel(r.dir, page)

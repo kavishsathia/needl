@@ -167,6 +167,9 @@ func (s *server) actions(d *doc, r span, only []string, diags []json.RawMessage)
 		if len(spots) > 1 {
 			name = ": “" + n.Text.Title + "”"
 		}
+		if len(sp.Reasons) > 0 && !sp.Is(note.IsGone, note.IsConflict) && !(sp.Is(note.IsPicked) && !sp.Is(note.IsChanged, note.IsNearby)) {
+			add("Still holds"+name, "needl.confirm", map[string]string{})
+		}
 		for _, id := range n.Rests {
 			if t := d.ws.by[id]; t != nil {
 				add("Rests on: "+t.Note.Text.Title, "needl.follow", map[string]string{"id": id})
@@ -183,9 +186,6 @@ func (s *server) actions(d *doc, r span, only []string, diags []json.RawMessage)
 					add("Pick: "+o.Name+" ("+clip(o.Because, 60)+")", "needl.pick", map[string]string{"choice": o.Name})
 				}
 			}
-		}
-		if len(sp.Reasons) > 0 && !sp.Is(note.IsGone, note.IsConflict) && !(sp.Is(note.IsPicked) && !sp.Is(note.IsChanged, note.IsNearby)) {
-			add("Still holds"+name, "needl.confirm", map[string]string{})
 		}
 		if !sp.Is(note.IsQuestioned) {
 			add("Look at this again"+name, "needl.question", map[string]string{})

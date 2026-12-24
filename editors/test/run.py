@@ -2,7 +2,7 @@
 """Checks needl inside real editors, by the keys and clicks a person would use.
 
     pip install -r editors/test/requirements.txt ./editors/jupyterlab
-    python editors/test/run.py [nvim] [vscode] [jupyter] [--only PART] [--pictures FOLDER]
+    python editors/test/run.py [nvim] [vscode] [jupyter] [--only PART] [--failed FOLDER]
 
 `needl` has to be on the PATH. What else each editor needs:
 
@@ -116,12 +116,15 @@ class Checks:
         e.type_after(FILLED, "  # rounded")
         self.squiggles("while typing: the line changed", ("warning", FILLED + "  # rounded"))
         for _ in range(12):
-            if e.titles(ALL) and not e.squiggles() & {("warning", FILLED + "  # rounded")}:
+            if e.titles(ALL) and not any(text.startswith(FILLED) for _, text in e.squiggles()):
                 break
             e.undo()
             time.sleep(0.4)
         self.squiggles("undone: nothing is stale")
         e.new_line_above("return visits", 'visits["old"] = 1')
+        time.sleep(1.5)
+        self.squiggles("a line in the function above: still nothing")
+        e.new_line_above(MIDDLE, "visits = visits.copy()")
         e.wait(lambda: any(sev == "information" for sev, _ in e.squiggles()))
         near = {sev for sev, text in e.squiggles() if "visits" in text or "middle" in text}
         self.ok("a line nearby changed: a weaker squiggle", "information" in near and "warning" not in near)

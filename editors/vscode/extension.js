@@ -69,11 +69,13 @@ async function showPage(id, text) {
     const beside = { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true };
     page = { panel: vscode.window.createWebviewPanel("needl", "Notes", beside, { enableScripts: true }) };
     page.panel.onDidDispose(() => (page = undefined));
-    page.panel.webview.onDidReceiveMessage(([name, id]) => {
+    page.panel.webview.onDidReceiveMessage(async ([name, id]) => {
+      // The click arrives before the page has the focus. Code opened now would lose it again.
+      for (let i = 0; i < 20 && page && !page.panel.active; i++) await new Promise((done) => setTimeout(done, 25));
       if (LINKS.includes(name)) vscode.commands.executeCommand(name, { id });
     });
   }
-  page.id = id;
+  Object.assign(page, { id, text });
   page.panel.webview.html = `<!DOCTYPE html>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-needl'">
 <style>
@@ -84,6 +86,9 @@ async function showPage(id, text) {
 <body>${body}
 <script nonce="needl">
   const needl = acquireVsCodeApi();
+  const id = ${JSON.stringify(id)};
+  if (needl.getState()?.id === id) scrollTo(0, needl.getState().y);
+  addEventListener("scroll", () => needl.setState({ id, y: scrollY }));
   addEventListener("click", (event) => {
     const link = event.target.closest('a[href^="#needl."]');
     if (!link) return;
@@ -104,7 +109,6 @@ function refreshPage() {
     const params = { command: "needl.page", arguments: [{ id }] };
     const result = await client.sendRequest("workspace/executeCommand", params).catch(() => {});
     if (result?.text && result.text !== page?.text && page?.id === id) await showPage(id, result.text);
-    if (page) page.text = result?.text;
   }, 500);
 }
 

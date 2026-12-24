@@ -30,5 +30,5 @@ func TestExample(t *testing.T) {
 		t.Errorf("on the branch evaluate.py has\n%s", out)
 	}
 	x.replace("data.py", "median(known)", "mean(known)")
-	x.needs("a change", "Missing ages get the median: changed")
+	x.needs("a change", "Ages that are missing: changed")
 }

@@ -34,7 +34,7 @@ random=$(note idea --title "Ages are missing at random" \
   --why 'Ages got lost when forms were typed in, whoever they were about. The data agrees: the 63 patients without an age stay 11.3 days on average, and so do the other 237.' \
   --assumes "the three wards lost their forms equally often; nobody has checked that")
 fill=$(note decide data.py --at "median(known)" \
-  --title "Missing ages get the median" \
+  --title "Ages that are missing" \
   --question "What to do with the 63 patients whose age is missing?" \
   --chose "median: 23 patients over 90 pull the mean up to 50, while half of all patients are 46 or younger. For ridge it makes no difference (1.87 days off with both), so the one that describes a usual patient wins" \
   --instead "mean: describes nobody here: too old for most, too young for the group over 90" \

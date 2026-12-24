@@ -243,6 +243,10 @@ func (c *command) elsewhere() error {
 	if c.has("json") {
 		return c.json(all)
 	}
+	if len(all) == 0 {
+		c.printf("no other branch has notes that %s doesn't have\n", c.branch())
+		return nil
+	}
 	c.printf("%d %s on this branch\n", len(all), some(len(all), "note isn't", "notes aren't"))
 	at := ""
 	for _, e := range all {
@@ -256,9 +260,7 @@ func (c *command) elsewhere() error {
 		}
 		c.printf("  %s  %s  (%s)\n", e.Note, e.Title, where)
 	}
-	if len(all) > 0 {
-		c.printf("\nTake one along with `needl bring ID`\n")
-	}
+	c.printf("\nTake one along with `needl bring ID`\n")
 	return nil
 }
 
@@ -401,6 +403,10 @@ func (c *command) story() error {
 	md := c.pages().Story(id)
 	if c.has("json") {
 		return c.json(map[string]string{"markdown": md})
+	}
+	if id == "" && len(c.sts) == 0 {
+		c.printf("there are no notes on %s yet. `needl guide` says how to write one\n", c.branch())
+		return nil
 	}
 	c.printf("%s", md)
 	return nil

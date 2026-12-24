@@ -39,7 +39,7 @@
   },
   "scripts": {
     "build": "esbuild extension.js --bundle --outfile=out/extension.js --external:vscode --format=cjs --platform=node --minify",
-    "package": "npm run build && vsce package --no-dependencies --allow-missing-repository -o needl.vsix"
+    "package": "npm run build && vsce package --no-dependencies -o needl.vsix"
   },
   "devDependencies": {
     "@vscode/vsce": "^4.1.1",

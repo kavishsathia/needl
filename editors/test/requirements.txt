@@ -1,0 +1,6 @@
+pyte
+playwright
+jupyterlab>=4.1
+jupyterlab-lsp>=5.1
+python-lsp-server
+ipykernel

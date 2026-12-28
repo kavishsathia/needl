@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -462,6 +463,13 @@ func joinLists(theirs, own json.RawMessage) any {
 	return append(append([]json.RawMessage{}, b...), a...)
 }
 
+// sameDir says whether two names are one folder, also if a link is on the way.
+func sameDir(a, b string) bool {
+	x, errA := os.Stat(a)
+	y, errB := os.Stat(b)
+	return a == b || errA == nil && errB == nil && os.SameFile(x, y)
+}
+
 func (s *server) open(p *docParams) {
 	t := p.TextDocument
 	path := filePath(t.URI)
@@ -475,7 +483,7 @@ func (s *server) open(p *docParams) {
 		d.page = true
 		d.rel = path
 		for _, ws := range s.roots {
-			if ws.pageFile("x") == filepath.Join(dir, "x.md") {
+			if sameDir(filepath.Dir(ws.pageFile("x")), dir) {
 				d.ws = ws
 			}
 		}

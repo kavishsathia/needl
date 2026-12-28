@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"runtime/debug"
 	"strings"
 
 	"github.com/kavishsathia/needl/internal/git"
@@ -169,8 +170,14 @@ The language server, on stdin and stdout. Editors start it; docs/editors.md says
 	"version": "needl version\n",
 }
 
-// Version is set when a release is built.
+// Version is set by build.sh. Without it, Go knows which commit it built.
 var Version = "dev"
+
+func init() {
+	if b, ok := debug.ReadBuildInfo(); ok && Version == "dev" && b.Main.Version != "" && b.Main.Version != "(devel)" {
+		Version = b.Main.Version
+	}
+}
 
 type command struct {
 	*args

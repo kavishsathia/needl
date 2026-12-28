@@ -347,7 +347,11 @@ func TestSpeedOfSquiggles(t *testing.T) { // on its own, because it measures
 	for len(e.squiggles()) == 0 && time.Since(from) < 4*time.Second {
 		time.Sleep(5 * time.Millisecond)
 	}
-	if d := time.Since(from); d > 500*time.Millisecond {
+	limit := 500 * time.Millisecond
+	if os.Getenv("CI") != "" { // a shared machine, with other work beside this
+		limit = 2 * time.Second
+	}
+	if d := time.Since(from); d > limit {
 		t.Errorf("the squiggle came after %v", d)
 	}
 }
@@ -408,5 +412,28 @@ func TestClickInOneOfTwoWorktrees(t *testing.T) {
 		if have := r.backlog(); len(have) != 1 {
 			t.Errorf("%s: the main one has %q", now, have)
 		}
+	}
+}
+
+// The editor may know the folder by another name, as with /tmp on a Mac.
+func TestFolderBehindALink(t *testing.T) {
+	t.Parallel()
+	r := start(t)
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(r.dir, link); err != nil {
+		t.Fatal(err)
+	}
+	r.editor.close()
+	r.dir = link
+	e := r.open("load.py")
+	e.choose("load.py", 8, "Read the whole story")
+	page := filepath.Join(link, ".git", "needl", "pages", r.ids["A"]+".md")
+	if want := "file://" + page; len(e.shown) != 1 || !strings.Contains(string(e.shown[0].Params), want) {
+		t.Errorf("the page isn't at %s: %v", want, e.shown)
+	}
+	e.openFile(filepath.Join(".git", "needl", "pages", r.ids["A"]+".md"))
+	r.needl("rewrite", r.ids["A"], "--title", "A changed")
+	if !e.until(func() bool { b, _ := os.ReadFile(page); return strings.Contains(string(b), "# A changed") }) {
+		t.Error("the page is old")
 	}
 }

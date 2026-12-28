@@ -251,8 +251,14 @@ func (l location) fragment() string {
 	return fmt.Sprintf("#L%d", l.Range.Start.Line+1)
 }
 
+// pageFile names a page the way the client names files, so that the code its
+// links lead to isn't opened a second time under another name.
 func (ws *workspace) pageFile(id string) string {
-	return filepath.Join(ws.store.Repo.Dir, "needl", "pages", id+".md")
+	dir := ws.store.Repo.Dir
+	if rel, err := filepath.Rel(ws.store.Repo.Root, dir); err == nil && filepath.IsLocal(rel) {
+		dir = filepath.Join(ws.face, rel)
+	}
+	return filepath.Join(dir, "needl", "pages", id+".md")
 }
 
 // render writes notes as markdown with links in the form that the client can
@@ -292,7 +298,7 @@ func (ws *workspace) savePages(need []string) {
 			continue
 		}
 		done[id] = true
-		dir := filepath.Dir(ws.pageFile(id))
+		dir := filepath.Join(ws.store.Repo.Dir, "needl", "pages")
 		md := page.New(ws.book, ws.all, func(st *note.Status) string {
 			if !st.Found() {
 				need = append(need, st.ID)

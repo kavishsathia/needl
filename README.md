@@ -89,6 +89,9 @@ needl add ages.py --at "median(ages)" \
 needl show ages.py:4
 ```
 
+It says that an agent wrote this, because usually one does. Add `--researcher` to a
+command to put your own name on it.
+
 Now change `median(ages)` to `mean(ages)` in `ages.py`, and ask what needs a second
 look:
 

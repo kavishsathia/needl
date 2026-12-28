@@ -157,16 +157,20 @@ func TestTheOtherServerKeepsCrashing(t *testing.T) {
 	t.Parallel()
 	r := startWith(t)
 	e := r.editor
-	for range 8 {
-		var pid int
-		for end := time.Now().Add(6 * time.Second); pid == 0 && time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
+	from, last := time.Now(), 0
+	for {
+		// The one that was killed may be listed for a moment longer.
+		pid := e.child()
+		for end := time.Now().Add(6 * time.Second); (pid == 0 || pid == last) && time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
 			pid = e.child()
 		}
-		if pid == 0 {
+		if pid == 0 || pid == last {
 			break
 		}
 		syscall.Kill(pid, syscall.SIGKILL)
-		time.Sleep(50 * time.Millisecond)
+		if last = pid; time.Since(from) > time.Minute {
+			t.Fatal("needl starts it again and again")
+		}
 	}
 	if e.child() != 0 {
 		t.Error("needl still starts it")

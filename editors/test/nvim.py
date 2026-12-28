@@ -88,7 +88,7 @@ vim.lsp.enable('pylsp')
     def actions(self, text):
         self.go(text)
         self.term.keys("gra")
-        self.wait(lambda: "Type number" in self.term.text(), 5)
+        self.wait(lambda: "Type number" in self.term.text())
         found = dict((m[2], m[1]) for m in re.finditer(r"^(\d+): (.*?) \[needl\]$", self.term.text(), re.M))
         return found
 

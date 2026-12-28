@@ -6,9 +6,13 @@
   "publisher": "kavishsathia",
   "private": true,
   "license": "MIT",
+  "icon": "icon.png",
+  "homepage": "https://github.com/kavishsathia/needl#readme",
+  "bugs": "https://github.com/kavishsathia/needl/issues",
   "repository": {
     "type": "git",
-    "url": "https://github.com/kavishsathia/needl"
+    "url": "https://github.com/kavishsathia/needl.git",
+    "directory": "editors/vscode"
   },
   "engines": {
     "vscode": "^1.91.0"

@@ -1,6 +1,7 @@
 // Starts `needl lsp` for every file and notebook. What you see comes from the server.
 // The only thing done here is opening what the server asks for in the way VS Code
 // can't do by itself: a page of notes beside the code, and a cell of a notebook.
+const { randomUUID } = require("crypto");
 const vscode = require("vscode");
 const { LanguageClient } = require("vscode-languageclient/node");
 
@@ -82,8 +83,9 @@ async function showPage(id, text) {
     });
   }
   Object.assign(page, { id, text });
+  const nonce = randomUUID(); // a note may have HTML in it, and that must not run
   page.panel.webview.html = `<!DOCTYPE html>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-needl'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'">
 <style>
   body { max-width: 46em; padding: 8px 24px; line-height: 1.6; font-size: 14px; }
   h1, h2, h3 { font-weight: 600; line-height: 1.25; }
@@ -91,7 +93,7 @@ async function showPage(id, text) {
   a { text-decoration: none; } a:hover { text-decoration: underline; }
 </style>
 <body>${body}
-<script nonce="needl">
+<script nonce="${nonce}">
   const needl = acquireVsCodeApi();
   const id = ${JSON.stringify(id)};
   if (needl.getState()?.id === id) scrollTo(0, needl.getState().y);

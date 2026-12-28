@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "description": "Shows needl's notes in JupyterLab, next to your code.",
   "license": "MIT",
+  "author": "Kavish Sathia",
+  "homepage": "https://github.com/kavishsathia/needl",
   "jupyterlab": {
     "extension": true,
     "_build": {

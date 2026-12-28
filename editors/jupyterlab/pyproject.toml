@@ -1,13 +1,19 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
 name = "needl-jupyter"
 version = "0.1.0"
 description = "Shows needl's notes in JupyterLab, next to your code."
+license = "MIT"
+authors = [{ name = "Kavish Sathia" }]
 requires-python = ">=3.9"
 dependencies = ["jupyterlab>=4.1,<5", "jupyterlab-lsp>=5.1"]
+
+[project.urls]
+Homepage = "https://github.com/kavishsathia/needl"
+Issues = "https://github.com/kavishsathia/needl/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["needl_jupyter"]

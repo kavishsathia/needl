@@ -1,0 +1,48 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Go ${{ matrix.go }} on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        go: ["1.24", stable]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: ${{ matrix.go }}
+          cache: false # needl has no dependencies
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      # Some tests put needl in front of a real Python server.
+      - run: pip install "python-lsp-server[pyflakes]"
+      - run: go vet ./...
+      - run: go test ./...
+        env:
+          PYLSP: pylsp # with this they fail without the server; they don't skip
+
+  build:
+    name: Build for Linux, macOS and Windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache: false
+      - run: sh build.sh

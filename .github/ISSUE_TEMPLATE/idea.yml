@@ -1,0 +1,19 @@
+name: Idea, or an editor that is missing
+description: Something needl should do, or do differently
+labels: [enhancement]
+body:
+  - type: textarea
+    id: want
+    attributes:
+      label: What did you want to do?
+      description: The situation you were in helps more than the feature you have in mind.
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: How do you do it now?
+  - type: textarea
+    id: idea
+    attributes:
+      label: What could needl do?

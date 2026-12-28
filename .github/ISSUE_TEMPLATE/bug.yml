@@ -1,0 +1,45 @@
+name: Bug report
+description: needl does something wrong, or nothing at all
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: again
+    attributes:
+      label: How can somebody else see it happen?
+      description: >-
+        The commands from `git init` on, or a few lines of code and the note on them.
+        Please leave out code and data that you may not share.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of needl
+      description: What `needl version` says
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System and version of git
+      placeholder: macOS 26, git 2.51
+    validations:
+      required: true
+  - type: input
+    id: editor
+    attributes:
+      label: Editor and its version
+      description: Leave this empty if it happens on the command line.
+      placeholder: JupyterLab 4.5
+  - type: textarea
+    id: log
+    attributes:
+      label: What the editor's log says about needl
+      description: "VS Code: Output, then needl. Neovim: `:lua vim.cmd.edit(vim.lsp.log.get_filename())`."
+      render: text

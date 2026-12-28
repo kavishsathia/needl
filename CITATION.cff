@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: If needl is part of your work, please cite it like this.
+title: "needl: the reasons behind code, next to its lines"
+abstract: >-
+  needl keeps the reasons behind research code next to the lines they are about.
+  Coding agents write down ideas, decisions and what was turned down while they
+  write the code. Notes are stored in git notes, shown in the editor through a
+  language server, and marked when the code under them changes.
+type: software
+authors:
+  - given-names: Kavish
+    family-names: Sathia
+    affiliation: National University of Singapore
+version: 0.1.0
+date-released: 2026-12-28
+license: MIT
+repository-code: https://github.com/kavishsathia/needl
+keywords:
+  - research software
+  - provenance
+  - reproducibility
+  - git notes
+  - language server
+  - coding agents

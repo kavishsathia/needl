@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="needl">
+  <rect width="128" height="128" rx="28" fill="#e5484d"/>
+  <g transform="translate(4 2.5) scale(.92)">
+  <!-- the needle -->
+  <path fill="#1f2328" fill-rule="evenodd" d="M78 23.5A9.5 9.5 0 0 1 97 23.5V52.5C97 79.7 92.2 105.2 87.5 120C82.8 105.2 78 79.7 78 52.5ZM83.1 23A4.4 4.4 0 0 1 91.9 23V43A4.4 4.4 0 0 1 83.1 43Z"/>
+  <!-- the thread, over the near side of the eye -->
+  <path fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" d="M105 40C97 31 84 33 74 27C57 17 45 24 45 41C45 56 41 63 25 64.5C41 66 45 73 45 88C45 104 52 111 67 110"/>
+  <!-- and under the far side -->
+  <path fill="#1f2328" d="M91.9 22H97V44H91.9Z"/>
+  </g>
+</svg>

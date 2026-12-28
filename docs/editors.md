@@ -10,14 +10,17 @@ squiggle when the code under it changed, and the note itself with its links.
 ## VS Code
 
 Also for editors made from it, such as Cursor, Positron and VSCodium. Build the
-extension once, with Node, and install it:
+extension once, with [Node](https://nodejs.org) 22 or newer, and install it. In the
+folder of needl:
 
     cd editors/vscode
     npm install
     npm run package
     code --install-extension needl.vsix
 
-If VS Code can't find `needl`, give its full path in the setting `needl.path`.
+If your shell doesn't know `code`, install the file from VS Code instead: `Ctrl+Shift+P`
+(Mac: `Cmd+Shift+P`), then `Extensions: Install from VSIX...`. If VS Code can't find
+`needl`, give its full path in the setting `needl.path`.
 
 | to | do |
 |---|---|
@@ -31,8 +34,8 @@ If VS Code can't find `needl`, give its full path in the setting `needl.path`.
 
 ## JupyterLab
 
-JupyterLab 4.1 or newer. Install this where JupyterLab is installed, and start it
-again:
+JupyterLab 4.1 or newer. In the folder of needl, install this where JupyterLab is
+installed, and start JupyterLab again:
 
     pip install ./editors/jupyterlab
 
@@ -115,7 +118,9 @@ rest.
 
 ## Zed
 
-Zed starts only servers it knows, so let it start needl in place of one of them. In
+Zed starts only servers it knows, so let it start needl in place of one of them. This
+follows Zed's documentation and hasn't been tried in Zed yet. If you do,
+[say how it went](https://github.com/kavishsathia/needl/issues/new/choose). In
 `settings.json`:
 
 ```json

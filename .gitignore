@@ -1,5 +1,6 @@
 /needl
 /needl.exe
 /dist/
+/needl-example/
 node_modules/
 __pycache__/
